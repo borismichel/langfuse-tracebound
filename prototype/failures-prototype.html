@@ -331,7 +331,7 @@ function fail(kind, r, other) {
   R.status = 'failed'; R.playing = false; R.stepTo = null;
   const model = c.k === 'model' ? c.id : null, m = model && MODELS[model], F = FAIL[kind], text = F.text(m);
   R.fail = { kind, r, other, x: r.cell[0], y: r.cell[1], t0: R.t, model, title: F.title, text };
-  if (V === 'A' || (V === 'B' && kind === 'collision')) R.shakeAt = R.t;
+  if (V === 'A' || V === 'C' || (V === 'B' && kind === 'collision')) R.shakeAt = R.t; // C keeps A's shake (chosen)
   if (V === 'A') fx('ring', r.cell[0] + .5, r.cell[1] + .5, 6, { col: '#DC2626', dur: 1.4, big: true });
   for (const q of [r, other].filter(Boolean)) {
     q.slide = q.t0 === n && q.exit != null; q.state = 'failed'; q.failKind = kind; q.endTick = n; q.failModel = model; if (kind !== 'timeout') q.exit = null;
