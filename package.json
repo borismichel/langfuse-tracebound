@@ -3,17 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
     "gen:types": "json2ts -i levels/schema.json -o src/sim/level.gen.ts --bannerComment \"// Generated from levels/schema.json by json-schema-to-typescript. Do not edit; run npm run gen:types.\"",
     "check": "node scripts/check-levels.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --noEmit && node --test tests/"
+    "test": "tsc --noEmit && node --test \"tests/*.test.ts\" && npm run build && playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.0.0",
     "ajv": "^8.17.1",
     "json-schema-to-typescript": "^15.0.4",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
   }
 }
