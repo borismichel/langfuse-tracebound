@@ -1,6 +1,7 @@
 // A run on the board: each frame moves the run clock on and draws the requests, the pieces'
 // motion (desk flash, Mask roof, cap jump and bob, Block glow, pivot swing), the outage look and
-// the floating labels, all from the playback (spec: Board, art and motion → Motion). Then the win card.
+// the floating labels, all from the playback (spec: Board, art and motion → Motion). Then the win
+// card, or a failed run's board effects and failure card (src/shell/Failure.tsx).
 import { useEffect } from 'preact/hooks';
 import type { Board } from '../board/board.ts';
 import { MODEL_COLOUR, type CellMotion, type Pen, type RequestSprite } from '../board/scene.ts';
@@ -9,6 +10,7 @@ import { MODELS } from '../sim/models.ts';
 import { requestAt, type Playback, type PlaybackEvent } from '../sim/playback.ts';
 import { tileKey } from '../sim/sim.ts';
 import type { ShippedLevel } from './levels.ts';
+import { FailureCard, failureSprites, frozenAt, shakeAt, spotlightAt } from './Failure.tsx';
 import { modelForTier } from './models.tsx';
 import { running, useRunning } from './running.ts';
 import './run.css';
@@ -143,20 +145,26 @@ export function Run({ level, board, onNext, onComplete }: Props) {
       const p = running.get().playback, t = running.now();
       if (!p) return;
       const tick = Math.min(Math.floor(t), p.end);
-      board.setRequests(spritesAt(p, level, t));
-      board.setMotion(motionAt(p, t));
+      board.setRequests(failureSprites(p, spritesAt(p, level, t), t));
+      board.setMotion(motionAt(p, frozenAt(p, t)));
+      board.setSpotlight(spotlightAt(p, t));
+      board.setShake(p.final.status === 'failed' ? shakeAt(t - p.end) : 0);
       board.setDown(models.filter(m => isDown(level, m, tick)));
     });
     const stopOverlay = board.addOverlay(g => {
       const p = running.get().playback;
-      return p ? overlayAt(g, p, level, running.now()) : '';
+      if (!p) return '';
+      // A failed run freezes: its labels go with the dim.
+      const t = running.now();
+      return frozenAt(p, t) < t ? '' : overlayAt(g, p, level, t);
     });
     return () => {
       stopFrame(); stopOverlay();
-      board.setRequests([]); board.setMotion(new Map()); board.setDown([]);
+      board.setRequests([]); board.setMotion(new Map()); board.setDown([]); board.setSpotlight(null); board.setShake(0);
     };
   }, [board, active, level]);
 
+  if (run.phase === 'failed' && run.playback) return <FailureCard playback={run.playback} />;
   if (run.phase !== 'won' || !run.playback?.final.score) return null;
   const score = run.playback.final.score;
   return (

@@ -23,11 +23,13 @@ export function RunChips({ level }: { level: ShippedLevel }) {
   const run = useRunning();
   const p = run.playback, tick = run.tick;
   const spent = p ? p.states[Math.min(tick, p.final.tick)]!.spent : 0;
+  // Over budget: the chip turns red and shakes once the run fails.
+  const over = run.phase === 'failed' && p?.final.failure?.kind === 'overBudget';
   const resolved = p ? p.events.filter(e => (e.kind === 'answered' || e.kind === 'blocked') && e.t <= tick).length : 0;
   return (
     <>
       <span class="chip" data-testid="tick-chip">Tick <span class="mono">t{tick}</span></span>
-      <span key={spent} class={spent ? 'chip chip-flash' : 'chip'} data-testid="budget-chip">
+      <span key={over ? 'over' : spent} class={over ? 'chip chip-over' : spent ? 'chip chip-flash' : 'chip'} data-testid="budget-chip">
         Budget <span class="mono">${spent}</span> of <span class="mono">${level.keyBudget}</span>
       </span>
       <span class="chip" data-testid="resolved-chip">
