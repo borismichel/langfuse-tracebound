@@ -223,5 +223,5 @@ During planning, a model with an outage shows a yellow chip `<Model> down t<from
 ## 12. Deliberately left out
 
 - **Rule-based routers.** Junctions and timing carry the campaign; routing stays manual, because that is the puzzle.
-- **Telling solo players which mechanics are real.** The Mask and Block are real guardrails, the budget is a real USD spend limit, the Virtual model is a real fallback and traces are real tracing. Routing by tier and collisions are game-only. That mapping lives only in the facilitator guide.
+- **Telling solo players which mechanics are real.** The Mask and Block are real guardrails, the budget is a real USD spend limit, the Virtual model is a real fallback and traces are real tracing. Routing by tier and collisions are game-only. That mapping lives only in [FACILITATOR.md](FACILITATOR.md).
 - Audio, mobile and touch play, keyboard-only placement, dark mode, a level editor, exporting runs as real trace JSON, MCP tool round-trips and a real-time mode.
