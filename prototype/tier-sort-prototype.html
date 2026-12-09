@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: Tracebound tier sorting test</title>
+<style>
+  body { font: 15px/1.45 Inter, system-ui, sans-serif; background:#f6f6f3; color:#222220; margin:0; }
+  header { padding:16px 24px; border-bottom:1px solid #e5e5e1; background:#fff; }
+  header h1 { font-size:18px; margin:0 0 4px; }
+  header p { margin:0; color:#6b6b66; font-size:13px; }
+  .proto { display:inline-block; background:#fbff81; color:#4c4d23; font-size:11px; padding:1px 6px; border-radius:4px; margin-right:6px; }
+  main { max-width:860px; margin:24px auto; padding:0 24px; }
+  .card { background:#fff; border:1px solid #e5e5e1; border-radius:10px; padding:20px; margin-bottom:16px; }
+  .bubble { background:#edede8; border-radius:14px 14px 14px 4px; padding:12px 16px; font-size:17px; margin:8px 0 16px; }
+  .who { font-size:12px; color:#6b6b66; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font:inherit; border:1px solid #d0d0ca; background:#fff; border-radius:8px; padding:10px 16px; cursor:pointer; }
+  button:hover { background:#f1ede1; }
+  button.tier { min-width:170px; text-align:left; }
+  button.tier b { display:block; }
+  button.tier span { font-size:12px; color:#6b6b66; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:13px; color:#6b6b66; }
+  label { cursor:pointer; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { border-bottom:1px solid #edede8; padding:7px 6px; text-align:left; vertical-align:top; }
+  th { color:#6b6b66; font-weight:600; }
+  .ok { color:#538a2e; font-weight:600; } .bad { color:#cc3314; font-weight:600; } .over { color:#e09d00; font-weight:600; }
+  .tag { font-size:11px; background:#f1ede1; border-radius:4px; padding:1px 5px; margin-left:4px; white-space:nowrap; }
+  .rules li { margin-bottom:6px; }
+  .big { font-size:28px; font-weight:700; }
+  .stats { display:flex; gap:28px; flex-wrap:wrap; }
+  .stats div span { display:block; font-size:12px; color:#6b6b66; }
+  pre { background:#1e1e1b; color:#e8e8e4; padding:12px; border-radius:8px; font-size:12px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="proto">Prototype</span>Can you judge a request's tier from its input?</h1>
+  <p>Throwaway test for the ticket "Can players judge a request's tier from its input?". Sort 20 inputs by the smallest model that can answer them, then compare with the intended tiers and the draft writing rules. Nothing is saved.</p>
+</header>
+<main id="app"></main>
+<script>
+// Draft writing rules. Each sample cites the rule it follows.
+const RULES = {
+  T1: ['Tuna', 'One lookup or one mechanical step: a fact, a short translation, a sum, a reformat. The answer fits on one line.'],
+  T2: ['Tuna', 'Long is not hard. Pasted text that only needs a mechanical transform (translate, fix typos, reformat) stays small.'],
+  S1: ['Sock', 'One task that needs real know-how: explain, debug, write a function, summarise a given text. The answer is a paragraph or a snippet.'],
+  S2: ['Sock', 'Short is not easy. A one-line question that needs an explanation, not a fact, is medium.'],
+  L1: ['Slopus', 'Several inputs or steps that must be weighed together: compare, plan, decide with trade-offs. The answer is a structured recommendation.'],
+  L2: ['Slopus', 'Open-ended judgement with no single right answer and real consequences (strategy, architecture, legal or medical nuance).'],
+};
+const TIERS = [null, 'Tuna', 'Sock', 'Slopus'];
+const SAMPLES = [
+  { u:'max',   need:1, rule:'T1', text:"Translate 'thank you' to German" },
+  { u:'sam',   need:1, rule:'T1', text:"What's 15% of 240?" },
+  { u:'lea',   need:1, rule:'T1', text:'What is the capital of Australia?' },
+  { u:'jo',    need:1, rule:'T1', text:'Turn this into a bulleted list: milk, eggs, flour, butter' },
+  { u:'ana',   need:1, rule:'T2', trap:true, text:'Fix the typos in this paragraph: "Thank you for you\'re patience. We have recieved your order and it will ship tomorow. Please dont hesitate to contact us if their are any questions or concerns about your purchace."' },
+  { u:'tom',   need:1, rule:'T2', trap:true, text:'Translate this to French: "Our office will be closed on Monday for the public holiday. All orders placed over the weekend will be processed on Tuesday morning. Thank you for your understanding."' },
+  { u:'kai',   need:1, rule:'T1', text:'What does `git status` do?' },
+  { u:'priya', need:2, rule:'S1', text:'Why does my useEffect run twice? Here is the component…' },
+  { u:'ravi',  need:2, rule:'S1', text:'Write a Python function that removes duplicates from a list but keeps the order' },
+  { u:'mia',   need:2, rule:'S1', text:'Summarise this support thread in three bullet points: [42 messages]' },
+  { u:'lea',   need:2, rule:'S2', trap:true, text:'Why is the sky blue?' },
+  { u:'ben',   need:2, rule:'S1', text:"Explain what this SQL query does: SELECT user_id, COUNT(*) FROM orders GROUP BY user_id HAVING COUNT(*) > 5" },
+  { u:'jo',    need:2, rule:'S1', text:'Rewrite my out-of-office so it sounds friendlier but still professional' },
+  { u:'kai',   need:2, rule:'S2', trap:true, text:'Is a hot dog a sandwich? Argue both sides.' },
+  { u:'sam',   need:3, rule:'L1', text:'Compare our Q3 churn drivers across segments and propose a retention plan with trade-offs' },
+  { u:'nina',  need:3, rule:'L1', text:'Here are three vendor quotes and our requirements doc. Which vendor should we pick, and what should we negotiate?' },
+  { u:'ravi',  need:3, rule:'L2', text:'Should we split our monolith into microservices? We have 6 engineers and 40k daily users.' },
+  { u:'ana',   need:3, rule:'L2', trap:true, text:'Is this clause enforceable in Germany?' },
+  { u:'ben',   need:3, rule:'L1', text:'Read these 5 incident reports and find the root cause they have in common' },
+  { u:'mia',   need:3, rule:'L2', text:'Draft our pricing strategy for entering the Japanese market' },
+];
+
+let order, i, picks, unfair, t0, times;
+function shuffle(a){ a=a.slice(); for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];} return a; }
+function start(){ order=shuffle(SAMPLES.map((_,k)=>k)); i=0; picks={}; unfair={}; times={}; t0=Date.now(); renderQ(); }
+
+function renderQ(){
+  const s = SAMPLES[order[i]];
+  document.getElementById('app').innerHTML = `
+    <div class="card">
+      <div class="who">${i+1} of ${SAMPLES.length} · from ${s.u}</div>
+      <div class="bubble">${esc(s.text)}</div>
+      <div class="btns">
+        <button class="tier" onclick="pick(1)"><b>Tuna</b><span>small · cost 1</span></button>
+        <button class="tier" onclick="pick(2)"><b>Sock</b><span>medium · cost 2</span></button>
+        <button class="tier" onclick="pick(3)"><b>Slopus</b><span>large · cost 3</span></button>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="unfair"> This one feels unfair or ambiguous</label>
+        <span>Pick the smallest model that can answer it. Keys: 1, 2, 3</span>
+      </div>
+    </div>`;
+  t0 = Date.now();
+}
+function pick(t){
+  const k = order[i];
+  picks[k]=t; unfair[k]=document.getElementById('unfair').checked; times[k]=(Date.now()-t0)/1000;
+  i++; i<SAMPLES.length ? renderQ() : renderResults();
+}
+document.addEventListener('keydown', e => { if (i<SAMPLES.length && ['1','2','3'].includes(e.key)) pick(+e.key); });
+
+function renderResults(){
+  let right=0, over=0, under=0; const conf=[[0,0,0],[0,0,0],[0,0,0]];
+  SAMPLES.forEach((s,k)=>{ const p=picks[k]; conf[s.need-1][p-1]++; if(p===s.need)right++; else if(p>s.need)over++; else under++; });
+  const traps=SAMPLES.map((s,k)=>k).filter(k=>SAMPLES[k].trap), trapRight=traps.filter(k=>picks[k]===SAMPLES[k].need).length;
+  const avg=(Object.values(times).reduce((a,b)=>a+b,0)/SAMPLES.length).toFixed(1);
+  const rows = SAMPLES.map((s,k)=>{
+    const p=picks[k], cls=p===s.need?'ok':(p>s.need?'over':'bad'), word=p===s.need?'right':(p>s.need?'over-provisioned':'under-routed');
+    return `<tr><td>${esc(s.text)}${s.trap?'<span class="tag">trap</span>':''}${unfair[k]?'<span class="tag">⚑ unfair</span>':''}</td>
+      <td>${TIERS[s.need]}</td><td>${TIERS[p]}</td><td class="${cls}">${word}</td><td>${s.rule}</td><td>${times[k].toFixed(1)}s</td></tr>`;
+  }).join('');
+  const log = SAMPLES.map((s,k)=>`${s.need}${picks[k]}${unfair[k]?'!':''}`).join(' ');
+  document.getElementById('app').innerHTML = `
+    <div class="card"><div class="stats">
+      <div><span>Right</span><div class="big">${right}/${SAMPLES.length}</div></div>
+      <div><span>Over-provisioned</span><div class="big over">${over}</div></div>
+      <div><span>Under-routed (fails)</span><div class="big bad">${under}</div></div>
+      <div><span>Traps right</span><div class="big">${trapRight}/${traps.length}</div></div>
+      <div><span>Avg time</span><div class="big">${avg}s</div></div>
+    </div></div>
+    <div class="card"><b>Intended vs. your pick</b> (rows intended, columns picked)
+      <table style="width:auto;margin-top:8px"><tr><th></th><th>Tuna</th><th>Sock</th><th>Slopus</th></tr>
+      ${conf.map((r,a)=>`<tr><th>${TIERS[a+1]}</th>${r.map((n,b)=>`<td class="${a===b?'ok':''}">${n}</td>`).join('')}</tr>`).join('')}</table></div>
+    <div class="card"><b>Each input</b>
+      <table style="margin-top:8px"><tr><th>Input</th><th>Intended</th><th>You</th><th></th><th>Rule</th><th>Time</th></tr>${rows}</table></div>
+    <div class="card"><b>Draft writing rules</b><ul class="rules">
+      ${Object.entries(RULES).map(([id,[t,r]])=>`<li><b>${id} (${t})</b>: ${r}</li>`).join('')}</ul>
+      <p style="color:#6b6b66;font-size:13px">Traps test rules T2, S2 and the short Slopus case: length that points the wrong way.</p></div>
+    <div class="card"><b>Paste this back to Claude</b> (intended + picked per input, ! = flagged unfair, in list order)
+      <pre>${log}</pre><button onclick="start()">Sort again (new order)</button></div>`;
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+start();
+</script>
+</body>
+</html>
