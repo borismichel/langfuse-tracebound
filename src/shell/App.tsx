@@ -10,11 +10,15 @@ export type Screen = { kind: 'title' } | { kind: 'level'; id: number };
 export function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'title' });
   const toTitle = () => setScreen({ kind: 'title' });
+  const play = (id: number) => setScreen({ kind: 'level', id });
 
   switch (screen.kind) {
     case 'title':
-      return <TitleScreen levels={levels} onPlay={id => setScreen({ kind: 'level', id })} />;
+      return <TitleScreen levels={levels} onPlay={play} />;
     case 'level':
-      return <LevelScreen level={levels.find(l => l.id === screen.id)!} onExit={toTitle} />;
+      return (
+        <LevelScreen key={screen.id} level={levels.find(l => l.id === screen.id)!} levels={levels}
+          onPlay={play} onExit={toTitle} />
+      );
   }
 }
