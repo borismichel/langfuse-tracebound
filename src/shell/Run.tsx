@@ -13,7 +13,7 @@ import { modelForTier } from './models.tsx';
 import { running, useRunning } from './running.ts';
 import './run.css';
 
-type Props = { level: ShippedLevel; board: Board | null; onNext?: () => void };
+type Props = { level: ShippedLevel; board: Board | null; onNext?: () => void; onComplete?: () => void };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const f1 = (n: number) => n.toFixed(1);
@@ -129,7 +129,7 @@ function spritesAt(p: Playback, level: ShippedLevel, now: number): RequestSprite
   return out;
 }
 
-export function Run({ level, board, onNext }: Props) {
+export function Run({ level, board, onNext, onComplete }: Props) {
   const run = useRunning();
   const active = run.phase !== 'planning';
 
@@ -175,6 +175,7 @@ export function Run({ level, board, onNext }: Props) {
       <div class="win-actions">
         <button type="button" onClick={() => running.back()}>Back to planning</button>
         {onNext && <button type="button" class="win-next" onClick={onNext}>Next level</button>}
+        {onComplete && <button type="button" class="win-next" onClick={onComplete}>Campaign complete</button>}
       </div>
     </div>
   );

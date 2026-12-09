@@ -119,8 +119,16 @@ The list of all 10 levels on the title screen, each showing its best stars. Ever
 _Avoid_: Level map, chapter list, unlocks
 
 **Progress**:
-What the game remembers about the player's play, kept only on their machine: each level's best stars, best time and whether its briefing deck has been seen.
+What the game remembers about the player's play, kept only on their machine: each level's best stars, best level clock (with its failed runs) and whether its briefing deck has been seen.
 _Avoid_: Save, save game, profile, stats
+
+**Level clock**:
+The time from opening a level, briefing deck included, to its first win with at least one star, with the number of failed runs on the way. It is measured on the player's machine only, and progress keeps the best one. Player-facing text calls it the level's "time".
+_Avoid_: Timer, stopwatch, speedrun, score time
+
+**Campaign complete**:
+The screen that opens after winning level 10: each level's level clock and failed runs, with "skipped" for levels the player hasn't cleared.
+_Avoid_: Credits, end screen, results, summary
 
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.

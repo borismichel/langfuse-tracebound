@@ -18,9 +18,11 @@ type Props = {
   levels: readonly ShippedLevel[];
   onPlay: (id: number) => void;
   onExit: () => void;
+  /** Opens campaign complete; offered after winning the last level. */
+  onComplete: () => void;
 };
 
-export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
+export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props) {
   const progress = useProgress();
   const [board, setBoard] = useState<Board | null>(null);
   useEffect(() => { running.open(level); return () => running.back(); }, [level]);
@@ -58,7 +60,8 @@ export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
           <RequestList level={level} />
           <BoardSlot level={level} onBoard={setBoard}>
             <Building level={level} board={board} />
-            <Run level={level} board={board} onNext={next ? () => onPlay(next.id) : undefined} />
+            <Run level={level} board={board} onNext={next ? () => onPlay(next.id) : undefined}
+              onComplete={next ? undefined : onComplete} />
           </BoardSlot>
           <TracePanel level={level} />
         </div>

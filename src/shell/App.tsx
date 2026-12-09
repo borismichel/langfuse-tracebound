@@ -4,8 +4,9 @@ import { useState } from 'preact/hooks';
 import { levels } from './levels.ts';
 import { TitleScreen } from './screens/TitleScreen.tsx';
 import { LevelScreen } from './screens/LevelScreen.tsx';
+import { CampaignCompleteScreen } from './screens/CampaignCompleteScreen.tsx';
 
-export type Screen = { kind: 'title' } | { kind: 'level'; id: number };
+export type Screen = { kind: 'title' } | { kind: 'level'; id: number } | { kind: 'complete' };
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'title' });
@@ -18,7 +19,9 @@ export function App() {
     case 'level':
       return (
         <LevelScreen key={screen.id} level={levels.find(l => l.id === screen.id)!} levels={levels}
-          onPlay={play} onExit={toTitle} />
+          onPlay={play} onExit={toTitle} onComplete={() => setScreen({ kind: 'complete' })} />
       );
+    case 'complete':
+      return <CampaignCompleteScreen levels={levels} onExit={toTitle} />;
   }
 }

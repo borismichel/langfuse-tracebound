@@ -37,7 +37,10 @@ export interface RunningState {
 }
 
 let level: ShippedLevel | null = null;
+/** The level clock: when the level opened, its failed runs so far, and whether a star win has stopped it. */
 let openedAt = 0;
+let failedRuns = 0;
+let clockStopped = false;
 let phase: RunPhase = 'planning';
 let paused = false;
 let speed: Speed = 1;
@@ -64,13 +67,27 @@ function showTraces(): void {
   if (pb) traceView.show(tracesAt(pb.final, Math.min(Math.floor(time), pb.end)));
 }
 
+/** Counts a failed run on the level clock, or stops it at the first star win and records it. */
+function stopOrCount(levelId: number, p: Playback): void {
+  const stars = (p.final.status === 'won' ? p.final.score?.stars ?? 0 : 0) as Stars;
+  if (stars > 0) progress.recordWin(levelId, stars);
+  if (clockStopped) return;
+  if (p.final.status !== 'won') { failedRuns++; return; }
+  if (stars === 0) return;
+  clockStopped = true;
+  progress.recordClock(levelId, performance.now() - openedAt, failedRuns);
+}
+
 export const running = {
   get: (): RunningState => snapshot,
   /** The run clock now, in fractional ticks, for drawing a frame. */
   now: (): number => time,
-  /** A level screen opened: back to planning on it. Starts the clock the best time is measured on. */
+  /**
+   * A level screen opened: back to planning on it. Starts the level clock, which runs through the
+   * briefing deck and every run until the first star win.
+   */
   open(next: ShippedLevel): void {
-    level = next; openedAt = performance.now();
+    level = next; openedAt = performance.now(); failedRuns = 0; clockStopped = false;
     phase = 'planning'; paused = false; pb = null; time = 0;
     notify();
   },
@@ -99,7 +116,7 @@ export const running = {
     if (phase === 'running' && time >= pb.end) {
       phase = pb.final.status === 'won' ? 'won' : 'failed';
       paused = false;
-      if (phase === 'won' && level) progress.recordWin(level.id, pb.final.score!.stars, performance.now() - openedAt);
+      if (level) stopOrCount(level.id, pb);
       for (const fn of outcomes) fn(pb);
     }
     if (Math.floor(time) !== before || phase !== snapshot.phase) {
