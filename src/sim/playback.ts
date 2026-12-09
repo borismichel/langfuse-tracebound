@@ -5,6 +5,7 @@ import type { Build, Level, ModelId } from './level.gen.ts';
 import type { FailureKind } from './messages.ts';
 import { MODELS } from './models.ts';
 import { createRun, step, type RunState } from './sim.ts';
+import { DIRS, DX, DY, type Dir } from './geometry.ts';
 
 /**
  * Something that happens on the board at tick `t`, with the tile it happens on. Each has an
@@ -49,7 +50,7 @@ export function playback(level: Level, build: Build): Playback {
     for (const e of r.events) {
       const { t } = e;
       if (e.kind === 'sent') events.push({ t, kind: 'sent', request, ...at(request, t) });
-      else if (e.kind === 'redacted') events.push({ t, kind: 'masked', request, ...at(request, t), masked: e.masked });
+      else if (e.kind === 'masked') events.push({ t, kind: 'masked', request, ...at(request, t), masked: e.masked });
       else if (e.kind === 'blocked') events.push({ t, kind: 'blocked', request, ...at(request, t) });
       else if (e.kind === 'generation') {
         const pos = at(request, t);
@@ -75,8 +76,6 @@ export function playback(level: Level, build: Build): Playback {
 }
 
 // ── Where requests are between ticks ────────────────────────────────────────
-type Dir = 0 | 1 | 2 | 3; // N E S W
-const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
 /** One stay of a request on a tile, from tick `a` to tick `b` (later than `a` only in the Mask). */
 export interface Visit {
@@ -103,7 +102,7 @@ function visitsOf(states: RunState[], id: number): Visit[] {
   }
   for (let i = 1; i < out.length; i++) {
     const p = out[i - 1]!, v = out[i]!;
-    const d = ([0, 1, 2, 3] as Dir[]).find(d => p.x + DX[d]! === v.x && p.y + DY[d]! === v.y) ?? null;
+    const d = DIRS.find(d => p.x + DX[d]! === v.x && p.y + DY[d]! === v.y) ?? null;
     p.to = d;
     v.from = d === null ? null : ((d + 2) % 4) as Dir;
   }

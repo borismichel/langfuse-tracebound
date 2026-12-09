@@ -1,12 +1,7 @@
 // How the shell shows a model: its parody logo (inline SVG) and the model a tier needs.
-import slopus from '../assets/models/slopus.svg?raw';
-import sock from '../assets/models/sock.svg?raw';
-import tuna from '../assets/models/tuna.svg?raw';
+import { MODEL_LOGOS } from '../assets/models/logos.ts';
 import { MODELS, type ModelSpec } from '../sim/models.ts';
 import type { ModelId, Tier } from '../sim/level.gen.ts';
-
-/** Each parody model's logo as SVG markup on a 24×24 view box. The board draws the same markup. */
-export const MODEL_LOGOS: Record<ModelId, string> = { slopus, sock, tuna };
 
 /** The smallest model that answers a request of this tier: how the shell shows a tier. */
 export function modelForTier(tier: Tier): ModelSpec {

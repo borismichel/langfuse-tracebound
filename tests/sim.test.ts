@@ -57,7 +57,7 @@ test('the key budget is shared and going over is 429 spend_limit_exceeded', () =
   assert.equal(s.spent, 2);
 });
 
-test('PII must be redacted, and the Mask costs one extra tick', () => {
+test('PII must be masked, and the Mask costs one extra tick', () => {
   const pii = req({ safety: 'pii', input: 'mail a@b.io', pii: [{ text: 'a@b.io', label: 'EMAIL' }] });
   const leak = run(corridor({ requests: [pii] }), build(lane(1, 3)));
   assert.equal(leak.failure?.kind, 'piiLeak');
@@ -65,6 +65,7 @@ test('PII must be redacted, and the Mask costs one extra tick', () => {
   const s = run(lv, build([...lane(1, 1), ...lane(3, 3)]));
   assert.equal(s.status, 'won');
   assert.equal(s.score?.latency, 5 + 1);
+  assert.deepEqual(s.requests[0].events.find(e => e.kind === 'masked'), { t: 2, kind: 'masked', masked: ['EMAIL'] });
   const [t] = buildTraces(s);
   assert.equal(t.input, 'mail [REDACTED:EMAIL]');
   assert.deepEqual(t.observations.map(o => `${o.type}:${o.level}`), ['GUARDRAIL:WARNING', 'GENERATION:DEFAULT']);
@@ -169,9 +170,9 @@ test('locked pieces: no building on them, and only 🔒 junctions take a startin
   assert.equal(validateBuild(full, build([], { branches: [{ x: 1, y: 0, branch: 1 }] })).length, 1);
 });
 
-test('the piece budget is enforced', () => {
+test('the piece allowance is enforced', () => {
   const lv = corridor({ pieces: { straight: 2, curve: 0, junction: 0 } });
-  assert.deepEqual(validateBuild(lv, build(lane(1, 3))), ['uses 3 straight pieces, budget is 2']);
+  assert.deepEqual(validateBuild(lv, build(lane(1, 3))), ['uses 3 straight pieces, allowance is 2']);
 });
 
 test('unresolved requests at maxTicks time out', () => {

@@ -5,6 +5,10 @@
 //   tracebound.pulse(1)                          pin trace #2 and pulse its Error row
 //   tracebound.run(build)                        put a build on the board and press Run
 // It runs the sim to the end, then shows `tracesAt(finished run, tick)`.
+//
+// The hook is not part of normal play: it is installed only when the page is opened with the
+// test flag `#tracebound-test` in the URL hash (e.g. tracebound-v0.1.0.html#tracebound-test).
+// The Playwright fixture (tests/e2e/built.ts) opens the built file with it.
 import type { Build, Level } from '../../sim/level.gen.ts';
 import { run, tracesAt } from '../../sim/sim.ts';
 import type { ShippedLevel } from '../levels.ts';
@@ -33,8 +37,12 @@ declare global {
   interface Window { tracebound?: DevHook }
 }
 
-/** Installs `window.tracebound` for the open level. Returns the uninstall. */
+/** The URL hash that installs the dev hook. */
+export const TEST_FLAG = '#tracebound-test';
+
+/** Installs `window.tracebound` for the open level, when the page has the test flag. Returns the uninstall. */
 export function installDevHook(open: ShippedLevel): () => void {
+  if (location.hash !== TEST_FLAG) return () => {};
   const hook: DevHook = {
     level: open.id,
     showRun({ level, build = { pieces: [] }, tick = Infinity } = {}) {

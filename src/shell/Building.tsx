@@ -98,9 +98,9 @@ export function Building({ level, board }: Props) {
   /** Commit an edit, or show why it was refused. */
   const apply = (edit: Edit | null, tile: Tile | null) => {
     if (!edit) return;
-    if (!edit.ok) { refuse(edit.refusal.message, edit.refusal.kind === 'offBoard' ? null : tile); return; }
+    if (edit.kind === 'refused') { refuse(edit.refusal.message, edit.refusal.kind === 'offBoard' ? null : tile); return; }
     building.commit(edit.build);
-    if (edit.freed && tile) float(tile, `+1 ${edit.freed}`);
+    if (edit.kind === 'removed' && tile) float(tile, `+1 ${edit.freed}`);
   };
 
   // ── Clicks on the board: rotate, flip a starting branch, remove ──

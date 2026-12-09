@@ -12,6 +12,7 @@ import { tileKey } from '../sim/sim.ts';
 import type { ShippedLevel } from './levels.ts';
 import { FailureCard, failureSprites, frozenAt, shakeAt, spotlightAt } from './Failure.tsx';
 import { modelForTier } from './models.tsx';
+import { OUTCOME_TEXT } from './outcomes.ts';
 import { running, useRunning } from './running.ts';
 import './run.css';
 
@@ -96,18 +97,17 @@ function overlayAt(g: Pen, p: Playback, level: ShippedLevel, now: number): strin
       case 'masked':
         if (e.masked.length) {
           fx(e, 2, a => scraps(g, e.x + .5, e.y + .5, a));
-          fx(e, 2.8, a => float(g, e.x + .5, e.y + .5, 44, `${e.masked.join(', ')} masked`, '#9D174D', a));
+          fx(e, 2.8, a => float(g, e.x + .5, e.y + .5, 44, OUTCOME_TEXT.masked(e.masked), '#9D174D', a));
         }
         break;
       case 'charged': {
-        const over = p.final.requests[e.request]!.overProvisioned;
-        fx(e, 2.8, a => float(g, e.x + .5, e.y + .5, 50, `+$${e.cost}${over ? ' 💸' : ''}`, '#27272A', a));
+        fx(e, 2.8, a => float(g, e.x + .5, e.y + .5, 50, OUTCOME_TEXT.charged(e.cost), '#27272A', a));
         fx(e, 1.8, a => ring(g, e.x + .5, e.y + .5, MODEL_COLOUR[e.model], a));
         break;
       }
-      case 'answered': fx(e, 2.6, a => float(g, e.x + .5, e.y + .5, 66, '✓ answered', '#15803D', a)); break;
+      case 'answered': fx(e, 2.6, a => float(g, e.x + .5, e.y + .5, 66, OUTCOME_TEXT.answered, '#15803D', a)); break;
       case 'blocked':
-        fx(e, 3.3, a => float(g, e.x + .5, e.y + .5, 30, '400 guardrail_blocked', '#9F0712', a));
+        fx(e, 3.3, a => float(g, e.x + .5, e.y + .5, 30, OUTCOME_TEXT.blocked, '#9F0712', a));
         fx(e, 1.8, a => ring(g, e.x + .5, e.y + .5, '#DC2626', a));
         break;
       default: break;

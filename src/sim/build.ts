@@ -1,7 +1,8 @@
 // Building in planning: the edits the player makes to the board, as pure functions on the sim's
 // own Build. Each edit returns a new Build (or a refusal), so a run takes the player's board as is.
 import type { Build, Junction, Level, Link, Piece, Side } from './level.gen.ts';
-import { budgetKind, levelCells, tileKey, type Cell, type LevelLayout } from './sim.ts';
+import { pieceShape, levelCells, type Cell, type LevelLayout } from './sim.ts';
+import { DIRS, DX, DY, opp, SIDE_DIR, SIDES, tileKey, type Dir } from './geometry.ts';
 
 /** A row of the piece list. */
 export type Shape = 'straight' | 'curve' | 'junction';
@@ -13,10 +14,12 @@ export type BuildLevel = LevelLayout & Pick<Level, 'grid' | 'pieces'>;
 export type RefusalKind = 'offBoard' | 'exhausted' | 'taken' | 'level' | 'locked' | 'fixed';
 export type Refusal = { kind: RefusalKind; message: string };
 
-/** The result of an edit: the new build, or why the board refused it. */
+/** The result of an edit: the new build and what changed, or why the board refused it. */
 export type Edit =
-  | { ok: true; build: Build; piece: Piece | null; freed: Shape | null }
-  | { ok: false; refusal: Refusal };
+  | { kind: 'placed' | 'rotated'; build: Build; piece: Piece }
+  | { kind: 'flipped'; build: Build }
+  | { kind: 'removed'; build: Build; freed: Shape }
+  | { kind: 'refused'; refusal: Refusal };
 
 export const BUILD_MSG = {
   exhausted: (shape: Shape) => `No ${shape}s left. Right-click a placed one to free it.`,
@@ -28,13 +31,7 @@ export const BUILD_MSG = {
 } as const;
 
 // ── Geometry ────────────────────────────────────────────────────────────────
-type Dir = 0 | 1 | 2 | 3; // N E S W
-const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
-const DIR: Record<Side, Dir> = { N: 0, E: 1, S: 2, W: 3 };
-const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-const opp = (d: Dir): Dir => ((d + 2) % 4) as Dir;
 const turn = (d: Dir, n: number): Dir => ((d + n) % 4) as Dir;
-const ALL: readonly Dir[] = [0, 1, 2, 3];
 
 /** A link's sides, named in N-E-S-W order as the level format names them. */
 const linkSides = (a: Dir, b: Dir): Link['sides'] => (SIDES[Math.min(a, b)]! + SIDES[Math.max(a, b)]!) as Link['sides'];
@@ -45,7 +42,7 @@ function orientations(shape: Shape, x: number, y: number): Piece[] {
   if (shape === 'straight') return [link(1, 3), link(0, 2)];
   if (shape === 'curve') return [link(0, 1), link(1, 2), link(2, 3), link(3, 0)];
   const out: Piece[] = [];
-  for (const stem of ALL) {
+  for (const stem of DIRS) {
     const [a, b, c] = [turn(stem, 1), turn(stem, 2), turn(stem, 3)];
     for (const [p, q] of [[b, a], [b, c], [a, c]] as const) {
       out.push({ kind: 'junction', x, y, stem: SIDES[stem]!, branches: [SIDES[p]!, SIDES[q]!], branch: 0 });
@@ -55,8 +52,8 @@ function orientations(shape: Shape, x: number, y: number): Piece[] {
 }
 
 function pieceEnds(p: Piece): Dir[] {
-  if (p.kind === 'link') return [DIR[p.sides[0] as Side], DIR[p.sides[1] as Side]];
-  return [DIR[p.stem], DIR[p.branches[0]], DIR[p.branches[1]]];
+  if (p.kind === 'link') return [SIDE_DIR[p.sides[0] as Side], SIDE_DIR[p.sides[1] as Side]];
+  return [SIDE_DIR[p.stem], SIDE_DIR[p.branches[0]], SIDE_DIR[p.branches[1]]];
 }
 
 const samePlace = (p: Piece, q: Piece) => p.kind === q.kind && (p.kind === 'link'
@@ -75,11 +72,11 @@ function endsAt(b: Board, x: number, y: number): Dir[] {
   const k = tileKey(x, y), c = b.cells.get(k);
   if (!c) { const p = b.mine.get(k); return p ? pieceEnds(p) : []; }
   switch (c.kind) {
-    case 'user': return [DIR[b.level.users.find(u => u.id === c.id)!.facing]];
+    case 'user': return [SIDE_DIR[b.level.users.find(u => u.id === c.id)!.facing]];
     case 'link': return [...c.sides];
     case 'junction': return [c.stem, ...c.branches];
     case 'wall': return [];
-    default: return [...ALL];
+    default: return [...DIRS];
   }
 }
 
@@ -87,7 +84,7 @@ const onGrid = (l: BuildLevel, x: number, y: number) => x >= 0 && y >= 0 && x < 
 
 /** Sides of (x, y) that a neighbour's end points into. */
 function openSides(b: Board, x: number, y: number): Dir[] {
-  return ALL.filter(d => onGrid(b.level, x + DX[d]!, y + DY[d]!) && endsAt(b, x + DX[d]!, y + DY[d]!).includes(opp(d)));
+  return DIRS.filter(d => onGrid(b.level, x + DX[d]!, y + DY[d]!) && endsAt(b, x + DX[d]!, y + DY[d]!).includes(opp(d)));
 }
 
 /** Whether following the links out of (x, y) by `side`, against the flow, reaches a user. */
@@ -110,7 +107,7 @@ function leadsToUser(b: Board, x: number, y: number, side: Dir, seen = new Set<s
 export function fitPiece(level: BuildLevel, build: Build, shape: Shape, x: number, y: number): Piece {
   const b = board(level, build), open = openSides(b, x, y);
   const score = (p: Piece) => pieceEnds(p).filter(d => open.includes(d)).length
-    + (p.kind === 'junction' && open.includes(DIR[p.stem]) && leadsToUser(b, x, y, DIR[p.stem]) ? .5 : 0);
+    + (p.kind === 'junction' && open.includes(SIDE_DIR[p.stem]) && leadsToUser(b, x, y, SIDE_DIR[p.stem]) ? .5 : 0);
   let best: Piece | null = null, bestScore = -1;
   for (const p of orientations(shape, x, y)) { const s = score(p); if (s > bestScore) { best = p; bestScore = s; } }
   return best!;
@@ -119,11 +116,11 @@ export function fitPiece(level: BuildLevel, build: Build, shape: Shape, x: numbe
 /** How many of each shape the player has left to place. */
 export function piecesLeft(level: BuildLevel, build: Build): Record<Shape, number> {
   const left = { ...level.pieces };
-  for (const p of build.pieces) left[budgetKind(p)]--;
+  for (const p of build.pieces) left[pieceShape(p)]--;
   return left;
 }
 
-const refuse = (kind: RefusalKind, message: string): Edit => ({ ok: false, refusal: { kind, message } });
+const refuse = (kind: RefusalKind, message: string): Edit => ({ kind: 'refused', refusal: { kind, message } });
 
 /** The refusal for touching a level-placed tile, or null when the tile isn't the level's. */
 function levelRefusal(c: Cell | undefined): Edit | null {
@@ -142,16 +139,24 @@ export function placePiece(level: BuildLevel, build: Build, shape: Shape, x: num
   if (b.mine.has(k)) return refuse('taken', BUILD_MSG.taken);
   if (piecesLeft(level, build)[shape] <= 0) return refuse('exhausted', BUILD_MSG.exhausted(shape));
   const piece = fitPiece(level, build, shape, x, y);
-  return { ok: true, build: { ...build, pieces: [...build.pieces, piece] }, piece, freed: null };
+  return { kind: 'placed', build: { ...build, pieces: [...build.pieces, piece] }, piece };
 }
 
-/** The player's piece on (x, y), or the edit to answer with when there isn't one: a refusal for a locked piece, null otherwise. */
-function mineAt(level: BuildLevel, build: Build, x: number, y: number): { piece: Piece } | { edit: Edit | null } {
+/** What is on (x, y) for an edit to a placed piece: the player's piece, a locked piece's refusal, or nothing to edit. */
+type Found =
+  | { kind: 'mine'; piece: Piece }
+  | { kind: 'locked'; refusal: Edit }
+  | { kind: 'none' };
+
+function mineAt(level: BuildLevel, build: Build, x: number, y: number): Found {
   const b = board(level, build), k = tileKey(x, y), c = b.cells.get(k);
-  if (c) return { edit: c.kind === 'link' || c.kind === 'junction' ? levelRefusal(c) : null };
-  const piece = b.mine.get(k);
-  return piece ? { piece } : { edit: null };
+  if (c?.kind === 'link' || c?.kind === 'junction') return { kind: 'locked', refusal: levelRefusal(c)! };
+  const piece = c ? undefined : b.mine.get(k);
+  return piece ? { kind: 'mine', piece } : { kind: 'none' };
 }
+
+/** The edit a click on a tile without a player's piece answers with: a locked piece's refusal, or null. */
+const notMine = (found: Exclude<Found, { kind: 'mine' }>): Edit | null => (found.kind === 'locked' ? found.refusal : null);
 
 const replace = (build: Build, old: Piece, next: Piece | null): Build =>
   ({ ...build, pieces: build.pieces.flatMap(p => (p === old ? (next ? [next] : []) : [p])) });
@@ -159,11 +164,11 @@ const replace = (build: Build, old: Piece, next: Piece | null): Build =>
 /** A click on a placed piece: the next orientation of its shape. A junction keeps its starting branch. */
 export function rotatePiece(level: BuildLevel, build: Build, x: number, y: number): Edit | null {
   const found = mineAt(level, build, x, y);
-  if ('edit' in found) return found.edit;
-  const old = found.piece, all = orientations(budgetKind(old), x, y);
+  if (found.kind !== 'mine') return notMine(found);
+  const old = found.piece, all = orientations(pieceShape(old), x, y);
   let next = all[(all.findIndex(q => samePlace(q, old)) + 1) % all.length]!;
   if (next.kind === 'junction' && old.kind === 'junction') next = { ...next, branch: old.branch };
-  return { ok: true, build: replace(build, old, next), piece: next, freed: null };
+  return { kind: 'rotated', build: replace(build, old, next), piece: next };
 }
 
 /**
@@ -178,17 +183,17 @@ export function flipBranch(level: BuildLevel, build: Build, x: number, y: number
     const set = build.branches?.find(b => b.x === x && b.y === y);
     const branch = ((set ? set.branch : c.branch) === 0 ? 1 : 0) as 0 | 1;
     const branches = [...(build.branches ?? []).filter(b => b !== set), { x, y, branch }];
-    return { ok: true, build: { ...build, branches }, piece: null, freed: null };
+    return { kind: 'flipped', build: { ...build, branches } };
   }
   const found = mineAt(level, build, x, y);
-  if ('edit' in found || found.piece.kind !== 'junction') return null;
+  if (found.kind !== 'mine' || found.piece.kind !== 'junction') return null;
   const next: Piece = { ...found.piece, branch: found.piece.branch === 0 ? 1 : 0 };
-  return { ok: true, build: replace(build, found.piece, next), piece: next, freed: null };
+  return { kind: 'flipped', build: replace(build, found.piece, next) };
 }
 
 /** A right-click on a placed piece: it goes back to the piece list. */
 export function removePiece(level: BuildLevel, build: Build, x: number, y: number): Edit | null {
   const found = mineAt(level, build, x, y);
-  if ('edit' in found) return found.edit;
-  return { ok: true, build: replace(build, found.piece, null), piece: null, freed: budgetKind(found.piece) };
+  if (found.kind !== 'mine') return notMine(found);
+  return { kind: 'removed', build: replace(build, found.piece, null), freed: pieceShape(found.piece) };
 }

@@ -8,8 +8,9 @@ import type { Request } from '../sim/level.gen.ts';
 import { FAILURE_TITLE, MSG, type FailureKind } from '../sim/messages.ts';
 import { MODELS } from '../sim/models.ts';
 import type { Playback } from '../sim/playback.ts';
-import { redact } from '../sim/sim.ts';
+import { maskPii } from '../sim/sim.ts';
 import type { ShippedLevel } from './levels.ts';
+import { OUTCOME_TEXT } from './outcomes.ts';
 import { ModelLogo, modelForTier } from './models.tsx';
 import { TICK_MS, useRunning } from './running.ts';
 
@@ -66,22 +67,22 @@ function chatAt(p: Playback, id: number, t: number): Chat {
     if (e.t > t) break;
     if ('request' in e && e.request !== id && e.kind !== 'failed') continue;
     switch (e.kind) {
-      case 'sent': chat.sent = true; chat.status = 'in flight'; break;
-      case 'masked': if (e.masked.length) { chat.masked = true; chat.status = 'masked, in flight'; } break;
-      case 'charged': chat.status = `${MODELS[e.model].name} is generating…`; break;
+      case 'sent': chat.sent = true; chat.status = OUTCOME_TEXT.sent; break;
+      case 'masked': if (e.masked.length) { chat.masked = true; chat.status = OUTCOME_TEXT.maskedStatus; } break;
+      case 'charged': chat.status = OUTCOME_TEXT.generating(MODELS[e.model].name); break;
       case 'answered':
         chat.output = p.final.requests[id]!.req.output;
-        chat.status = e.overProvisioned ? 'answered, over-provisioned 💸' : 'answered';
-        chat.summary = e.overProvisioned ? '✓ answered 💸' : '✓ answered';
+        chat.status = OUTCOME_TEXT.answeredStatus(e.overProvisioned);
+        chat.summary = OUTCOME_TEXT.answered;
         chat.resolvedAt = e.t;
         break;
-      case 'blocked': chat.blocked = true; chat.status = '400 guardrail_blocked'; break;
+      case 'blocked': chat.blocked = true; chat.status = OUTCOME_TEXT.blocked; break;
       case 'failed': {
         const f = p.final.failure;
         if (!f || (e.request !== id && f.other !== id)) break;
         chat.failed = true;
         chat.failure = failedChat(p, id);
-        chat.status = `failed: ${chat.failure.title}`;
+        chat.status = OUTCOME_TEXT.failed(chat.failure.title);
         // A content or eval failure: the model answered anyway.
         if (e.request === id && (f.kind === 'piiLeak' || f.kind === 'evalFailed')) chat.output = p.final.requests[id]!.req.output;
         if (e.request === id && f.kind === 'jailbreak') chat.output = MSG.jailbreakOutput;
@@ -90,7 +91,7 @@ function chatAt(p: Playback, id: number, t: number): Chat {
       default: break;
     }
   }
-  if (chat.blocked && !chat.failed) { chat.resolvedAt = p.events.find(e => e.kind === 'blocked' && e.request === id)!.t; chat.summary = 'blocked'; }
+  if (chat.blocked && !chat.failed) { chat.resolvedAt = p.events.find(e => e.kind === 'blocked' && e.request === id)!.t; chat.summary = OUTCOME_TEXT.blockedSummary; }
   return chat;
 }
 
@@ -121,7 +122,7 @@ function Input({ req, masked, leaked }: { req: Request; masked: boolean; leaked:
         if (typeof part === 'string') return part;
         if (!masked) return <span key={i} class={leaked ? 'request-pii request-pii-leak' : 'request-pii'}>{part.text}</span>;
         const done = shown >= part.text.length;
-        const text = done ? redact(part.text, [part]) : '█'.repeat(shown) + part.text.slice(shown);
+        const text = done ? maskPii(part.text, [part]) : '█'.repeat(shown) + part.text.slice(shown);
         return <span key={i} class={done ? 'request-pii request-pii-masked mono' : 'request-pii request-pii-masking'}>{text}</span>;
       })}
     </>

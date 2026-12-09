@@ -25,7 +25,7 @@ function corridor(over: Partial<Level> = {}, len = 4): Level {
 
 /** Apply a successful edit, failing the test on a refusal. */
 function ok(edit: ReturnType<typeof placePiece>): Build {
-  if (!edit.ok) assert.fail(`refused: ${edit.refusal.message}`);
+  if (edit.kind === 'refused') assert.fail(`refused: ${edit.refusal.message}`);
   return edit.build;
 }
 const at = (b: Build, x: number, y: number): Piece | undefined => b.pieces.find(p => p.x === x && p.y === y);
@@ -68,7 +68,7 @@ test('drops on taken, level-placed and locked tiles are refused, each with its r
     ],
   });
   const b = ok(placePiece(level, empty, 'straight', 1, 0));
-  const refusal = (x: number, y: number) => { const e = placePiece(level, b, 'curve', x, y); return e.ok ? null : e.refusal; };
+  const refusal = (x: number, y: number) => { const e = placePiece(level, b, 'curve', x, y); return e.kind === 'refused' ? e.refusal : null; };
   assert.deepEqual(refusal(1, 0), { kind: 'taken', message: 'That tile is taken. Right-click its piece to free it.' });
   assert.equal(refusal(2, 2)?.kind, 'level');
   assert.equal(refusal(0, 0)?.kind, 'level');
@@ -81,7 +81,7 @@ test('a shape that has run out refuses, and says how to free one', () => {
   const b = ok(placePiece(level, empty, 'straight', 1, 0));
   assert.deepEqual(piecesLeft(level, b), { straight: 0, curve: 0, junction: 0 });
   const e = placePiece(level, b, 'curve', 2, 0);
-  assert.deepEqual(e.ok ? null : e.refusal, { kind: 'exhausted', message: 'No curves left. Right-click a placed one to free it.' });
+  assert.deepEqual(e.kind === 'refused' ? e.refusal : null, { kind: 'exhausted', message: 'No curves left. Right-click a placed one to free it.' });
 });
 
 /** Rotate the piece at (x, y) n times and collect the distinct placements it passes through. */
@@ -89,7 +89,7 @@ function cycle(level: Level, b: Build, x: number, y: number) {
   const seen: string[] = [];
   for (let i = 0; i < 24; i++) {
     const e = rotatePiece(level, b, x, y);
-    if (!e?.ok) assert.fail('rotation refused');
+    if (e?.kind !== 'rotated') assert.fail('rotation refused');
     b = e.build;
     assert.deepEqual(validateBuild(level, b), []);
     const p = at(b, x, y)!;
@@ -120,7 +120,7 @@ test('rotating or removing a locked piece is refused; other level tiles and empt
       { lock: 'full', piece: { kind: 'link', x: 1, y: 2, sides: 'EW' } },
     ],
   });
-  const msg = (e: Edit | null) => (e && !e.ok ? e.refusal.message : e);
+  const msg = (e: Edit | null) => (e?.kind === 'refused' ? e.refusal.message : e);
   assert.equal(msg(rotatePiece(level, empty, 2, 1)), 'Locked by the level. You can only set its starting branch.');
   assert.equal(msg(removePiece(level, empty, 2, 1)), 'Locked by the level. You can only set its starting branch.');
   assert.equal(msg(rotatePiece(level, empty, 1, 2)), "Locked by the level. It can't be changed.");
@@ -133,7 +133,7 @@ test('removing a piece returns it to the piece list', () => {
   const level = corridor({ pieces: { straight: 2, curve: 0, junction: 0 } });
   const b = ok(placePiece(level, empty, 'straight', 1, 0));
   const e = removePiece(level, b, 1, 0);
-  assert.ok(e?.ok);
+  if (e?.kind !== 'removed') assert.fail('not removed');
   assert.equal(e.freed, 'straight');
   assert.deepEqual(e.build.pieces, []);
   assert.deepEqual(piecesLeft(level, e.build), { straight: 2, curve: 0, junction: 0 });
@@ -153,7 +153,7 @@ test("clicking a junction's pivot flips its starting branch, and the run follows
   const b = ok(placePiece(level, empty, 'junction', 1, 1));
   const first = answeredBy(level, b);
   const flipped = flipBranch(level, b, 1, 1);
-  assert.ok(flipped?.ok);
+  if (flipped?.kind !== 'flipped') assert.fail('not flipped');
   assert.notEqual(answeredBy(level, flipped.build), first);
   assert.deepEqual(validateBuild(level, flipped.build), []);
 });
@@ -163,17 +163,17 @@ test('a 🔒 junction takes a starting branch; a 🔒🔒 one refuses', () => {
   const level = fork({ locked: [{ lock: 'branch', piece: j }] });
   assert.equal(answeredBy(level, empty), 'tuna');
   const once = flipBranch(level, empty, 1, 1);
-  assert.ok(once?.ok);
+  if (once?.kind !== 'flipped') assert.fail('not flipped');
   assert.deepEqual(once.build.branches, [{ x: 1, y: 1, branch: 1 }]);
   assert.deepEqual(validateBuild(level, once.build), []);
   assert.equal(answeredBy(level, once.build), 'sock');
   const twice = flipBranch(level, once.build, 1, 1);
-  assert.ok(twice?.ok);
+  if (twice?.kind !== 'flipped') assert.fail('not flipped');
   assert.equal(answeredBy(level, twice.build), 'tuna');
 
   const fixed = fork({ locked: [{ lock: 'full', piece: j }] });
   const e = flipBranch(fixed, empty, 1, 1);
-  assert.deepEqual(e && !e.ok && e.refusal.kind, 'fixed');
+  assert.deepEqual(e?.kind === 'refused' && e.refusal.kind, 'fixed');
 });
 
 test("the player's build is the sim's Build: legal, and a run wins on it", () => {

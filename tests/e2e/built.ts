@@ -16,6 +16,9 @@ export function expectedVersion(): string {
   return tags.includes(`v${version}`) ? `v${version}` : `v${version}-dev`;
 }
 
+/** The URL hash that installs the console dev hook: see src/shell/trace/devHook.ts. */
+export const TEST_FLAG = '#tracebound-test';
+
 export const builtFile = () => join(dist, `tracebound-${expectedVersion()}.html`);
 export const distEntries = () => readdirSync(dist);
 
@@ -43,10 +46,11 @@ export const test = base.extend<{ decksSeen: boolean; game: void }>({
     }
     const stray: string[] = [];
     page.on('request', r => {
-      const u = r.url();
+      const u = r.url().split('#')[0]!;
       if (u !== url && !u.startsWith('data:') && !u.startsWith('blob:')) stray.push(u);
     });
-    await page.goto(url);
+    // The test flag installs the console dev hook (`window.tracebound`) that specs drive runs with.
+    await page.goto(url + TEST_FLAG);
     await use();
     expect(stray, 'the built file made requests').toEqual([]);
   }, { auto: true }],
