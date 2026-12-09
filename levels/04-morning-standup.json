@@ -1,14 +1,14 @@
 {
   "id": 4,
   "name": "Morning Standup",
-  "intro": "Three models now. A junction can feed another junction: <b>chain</b> them, and set each one's starting branch so every request lands on a model that can answer it. Sending everything to <b>Slopus</b> works until the <b>$10</b> budget runs out.",
+  "intro": "Three models now. A junction can feed another junction: <b>chain</b> them, and set each one's starting branch so every request lands on a model that can answer it. Sending everything to <b>Slopus</b> works until the <b>$9</b> budget runs out.",
   "goal": "New: chaining junctions across three models.",
   "grid": {
     "w": 10,
     "h": 7
   },
   "maxTicks": 40,
-  "keyBudget": 10,
+  "keyBudget": 9,
   "pieces": {
     "straight": 19,
     "curve": 5,
@@ -360,7 +360,7 @@
     },
     {
       "name": "one junction: Sock and Slopus",
-      "expect": "miss-cost",
+      "expect": "fail:overBudget",
       "build": {
         "pieces": [
           {
