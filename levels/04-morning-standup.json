@@ -1,8 +1,13 @@
 {
   "id": 4,
   "name": "Morning Standup",
-  "intro": "Three models now. A junction can feed another junction: <b>chain</b> them, and set each one's starting branch so every request lands on a model that can answer it. Sending everything to <b>Slopus</b> works until the <b>$9</b> budget runs out.",
-  "goal": "New: chaining junctions across three models.",
+  "deck": [
+    {
+      "heading": "New: chained junctions",
+      "text": "A junction's branch can lead into another junction, so two junctions split one user's requests across three models. Set each pivot so every request lands on a model that can answer it.",
+      "illustration": "chain"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7

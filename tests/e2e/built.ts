@@ -23,9 +23,24 @@ export const distEntries = () => readdirSync(dist);
  * Every UI test starts on the built file's title screen, and fails on any request other than
  * the file itself: the game must run with no network and load nothing else from disk.
  */
-export const test = base.extend<{ game: void }>({
-  game: [async ({ page }, use) => {
+export const test = base.extend<{ decksSeen: boolean; game: void }>({
+  /**
+   * Marks every briefing deck as seen in progress before the game loads, so specs about other
+   * things land straight in planning. Deck specs set it to false with `test.use`.
+   */
+  decksSeen: [true, { option: true }],
+  game: [async ({ page, decksSeen }, use) => {
     const url = pathToFileURL(builtFile()).href;
+    if (decksSeen) {
+      await page.addInitScript(() => {
+        const key = 'tracebound.progress';
+        let p: { version: 1; levels: Record<string, Record<string, unknown>> };
+        try { p = JSON.parse(localStorage.getItem(key) ?? '') as typeof p; } catch { p = { version: 1, levels: {} }; }
+        if (p?.version !== 1 || !p.levels) p = { version: 1, levels: {} };
+        for (let id = 1; id <= 10; id++) p.levels[id] = { ...p.levels[id], deckSeen: true };
+        localStorage.setItem(key, JSON.stringify(p));
+      });
+    }
     const stray: string[] = [];
     page.on('request', r => {
       const u = r.url();

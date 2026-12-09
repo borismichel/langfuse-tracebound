@@ -8,6 +8,9 @@ export interface Finding {
   text: string;
 }
 
+/** The final exam: the one level that teaches nothing new, so it has no briefing deck. */
+const FINAL_LEVEL = 10;
+
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 function describe(s: RunState): string {
@@ -53,6 +56,14 @@ export function lintLevel(level: Level): Finding[] {
   for (const l of level.locked ?? []) {
     if (l.piece.kind === 'link' && l.lock === 'branch') bad(`locked link at ${tileKey(l.piece.x, l.piece.y)} can't be 🔒 branch-settable`);
   }
+  if (level.id === FINAL_LEVEL && level.deck) bad(`level ${FINAL_LEVEL} is the final exam and has no briefing deck`);
+  if (level.id !== FINAL_LEVEL && !level.deck) bad('levels 1–9 need a briefing deck');
+  (level.deck ?? []).forEach((c, i) => {
+    const at = `briefing deck card ${i + 1}`;
+    if (/<(?!\/?b>)/.test(c.text)) bad(`${at}: text may only use <b> tags`);
+    const sentences = c.text.replace(/<\/?b>/g, '').match(/[.!?](?=\s|$)/g)?.length ?? 0;
+    if (sentences < 1 || sentences > 2) bad(`${at}: text has ${sentences} sentences, not one or two`);
+  });
   if (!(level.stars.cost < level.keyBudget)) bad(`cost target $${level.stars.cost} is not below the key budget $${level.keyBudget}`);
   const earned = new Set(level.solutions.flatMap(s => s.earns));
   for (const star of ['cost', 'latency'] as const) if (!earned.has(star)) bad(`no solution claims the ${star} star`);

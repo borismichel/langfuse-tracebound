@@ -210,7 +210,7 @@ On failure, ease the levels with the levers, re-check, and playtest again with f
 - Pieces are named by their sides. A link is `{kind: "link", x, y, sides}` with sides `EW`, `NS`, `NE`, `ES`, `SW` or `NW`. A junction is `{kind: "junction", x, y, stem, branches: [a, b], branch: 0 | 1}`.
 - `solutions` each name the stars they earn, and together they cover both stars. `pressure` builds each expect `fail:<kind>`, `miss-cost` or `miss-latency`. Neither ships in the game file.
 - Piece allowances are the most any reference or pressure build needs, plus 3 straights and 2 curves. Junction allowances are exact.
-- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) are written only after the level UI is built. Levels 1–9 get one; level 10 doesn't. Until then, `intro` and `goal` are draft copy.
+- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) describe what is on screen, so re-check them after any UI change. Levels 1–9 get one; level 10 doesn't. Each card's text is one or two sentences, and its illustration id names a drawing in `src/board/illustrations.ts`. `npm run check` enforces all of this.
 
 **What `npm run check` enforces** beyond the schema: no overlapping tiles; `pii` and `attack` present exactly when the safety state needs them; PII text present in the input; the cost target below the budget; every solution winning and earning the stars it names; both stars reachable; every pressure build failing for its labelled reason; and an empty board failing.
 

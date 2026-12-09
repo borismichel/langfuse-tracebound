@@ -1,5 +1,22 @@
 // Generated from levels/schema.json by json-schema-to-typescript. Do not edit; run npm run gen:types.
 
+/**
+ * An illustration the board renderer draws (src/board/illustrations.ts).
+ */
+export type IllustrationId =
+  | "gateway"
+  | "building"
+  | "run"
+  | "junction"
+  | "budget"
+  | "guardrails"
+  | "chain"
+  | "merge"
+  | "mask-detour"
+  | "attacks"
+  | "outage"
+  | "virtual-model"
+  | "locked";
 export type ModelId = "tuna" | "sock" | "slopus";
 export type Piece = Link | Junction;
 export type Side = "N" | "E" | "S" | "W";
@@ -15,13 +32,12 @@ export interface Level {
   id: number;
   name: string;
   /**
-   * Intro copy shown before planning. May contain <b> tags.
+   * The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 have one; the final level has none.
+   *
+   * @minItems 1
+   * @maxItems 3
    */
-  intro: string;
-  /**
-   * One line: what is new in this level.
-   */
-  goal: string;
+  deck?: [DeckCard] | [DeckCard, DeckCard] | [DeckCard, DeckCard, DeckCard];
   grid: {
     w: number;
     h: number;
@@ -82,6 +98,14 @@ export interface Level {
    * Naive builds the level is designed to punish, with the result each must get. Proves the brief's pressure holds.
    */
   pressure?: PressureBuild[];
+}
+export interface DeckCard {
+  heading: string;
+  /**
+   * One or two sentences. May contain <b> tags.
+   */
+  text: string;
+  illustration: IllustrationId;
 }
 export interface User {
   id: string;

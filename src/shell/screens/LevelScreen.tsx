@@ -4,12 +4,13 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Board } from '../../board/board.ts';
 import { BestStars } from '../BestStars.tsx';
 import { Building } from '../Building.tsx';
+import { Deck } from '../Deck.tsx';
 import type { ShippedLevel } from '../levels.ts';
 import { useProgress } from '../progress.ts';
 import { RequestList } from '../RequestList.tsx';
 import { Run } from '../Run.tsx';
 import { RunChips, RunControls } from '../RunBar.tsx';
-import { running } from '../running.ts';
+import { running, useRunning } from '../running.ts';
 import { BoardSlot } from '../slots/BoardSlot.tsx';
 import { TracePanel } from '../slots/TracePanel.tsx';
 
@@ -26,6 +27,11 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
   const progress = useProgress();
   const [board, setBoard] = useState<Board | null>(null);
   useEffect(() => { running.open(level); return () => running.back(); }, [level]);
+  // The briefing deck opens the first time a level is played; How to play reopens it in planning.
+  const [deckOpen, setDeckOpen] = useState(() => !!level.deck && !progress.get(level.id).deckSeen);
+  useEffect(() => { setDeckOpen(!!level.deck && !progress.get(level.id).deckSeen); }, [level]);
+  const closeDeck = () => { progress.markDeckSeen(level.id); setDeckOpen(false); };
+  const planning = useRunning().phase === 'planning';
   const next = levels.find(l => l.id > level.id);
   return (
     <div class="product">
@@ -53,7 +59,9 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
           </div>
           <div class="topbar-chips"><RunChips level={level} /></div>
           <RunControls />
-          <button type="button" class="topbar-button" disabled title="Briefing decks aren't built yet">How to play</button>
+          <button type="button" class="topbar-button" disabled={!level.deck || !planning}
+            title={level.deck ? undefined : 'Nothing new to learn here: this is the final exam'}
+            onClick={() => setDeckOpen(true)}>How to play</button>
         </header>
 
         <div class="planning">
@@ -66,6 +74,7 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
           <TracePanel level={level} />
         </div>
       </div>
+      {deckOpen && level.deck && <Deck key={level.id} level={{ ...level, deck: level.deck }} onClose={closeDeck} />}
     </div>
   );
 }

@@ -8,8 +8,6 @@
   "required": [
     "id",
     "name",
-    "intro",
-    "goal",
     "grid",
     "maxTicks",
     "keyBudget",
@@ -29,13 +27,14 @@
     "name": {
       "type": "string"
     },
-    "intro": {
-      "type": "string",
-      "description": "Intro copy shown before planning. May contain <b> tags."
-    },
-    "goal": {
-      "type": "string",
-      "description": "One line: what is new in this level."
+    "deck": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 have one; the final level has none.",
+      "items": {
+        "$ref": "#/definitions/DeckCard"
+      }
     },
     "grid": {
       "type": "object",
@@ -634,6 +633,48 @@
           "$ref": "#/definitions/Build"
         }
       }
+    },
+    "DeckCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heading",
+        "text",
+        "illustration"
+      ],
+      "properties": {
+        "heading": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One or two sentences. May contain <b> tags."
+        },
+        "illustration": {
+          "$ref": "#/definitions/IllustrationId"
+        }
+      }
+    },
+    "IllustrationId": {
+      "type": "string",
+      "description": "An illustration the board renderer draws (src/board/illustrations.ts).",
+      "enum": [
+        "gateway",
+        "building",
+        "run",
+        "junction",
+        "budget",
+        "guardrails",
+        "chain",
+        "merge",
+        "mask-detour",
+        "attacks",
+        "outage",
+        "virtual-model",
+        "locked"
+      ]
     }
   }
 }

@@ -1,8 +1,13 @@
 {
   "id": 7,
   "name": "Social Engineering",
-  "intro": "Attacks don't arrive together. They hide between ordinary requests, so the <b>Block</b> has to catch each one exactly when it comes, and nothing else.",
-  "goal": "New: Attack requests mixed in with clean ones.",
+  "deck": [
+    {
+      "heading": "New: Attacks in the mix",
+      "text": "Attacks now arrive between clean requests, and each junction turns after every request that enters by its stem. Set the starting branches so each ⚠ <b>Attack</b> lands in the Block and nothing else does.",
+      "illustration": "attacks"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7
