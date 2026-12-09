@@ -116,6 +116,19 @@ test('two requests on one tile collide', () => {
   assert.equal(run(lv, build(lane(1, 3))).failure?.kind, 'collision');
 });
 
+test('a collision names the request the culprit collided with', () => {
+  const lv = corridor({ requests: [req(), req()] });
+  const f = run(lv, build(lane(1, 3))).failure;
+  assert.equal(f?.request, 1);
+  assert.equal(f?.other, 0);
+});
+
+test('failures other than a collision name no other request', () => {
+  const f = run(corridor(), build(lane(1, 2))).failure;
+  assert.equal(f?.kind, 'deadEnd');
+  assert.equal(f?.other, null);
+});
+
 test('two users merge through a junction entered by its branches', () => {
   // u1 at (0,0) facing E and u2 at (0,2) facing E merge at a junction at (1,1) whose stem faces E.
   const lv = corridor({

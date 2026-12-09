@@ -72,6 +72,24 @@ export type CellMotion = {
 /** A ring on a tile, e.g. the red ring of a refused drop. */
 export type Mark = { x: number; y: number; colour: string };
 
+/**
+ * A failed run's post-mortem: a red dashed ring on the failure tile and, once `dim` rises, the board
+ * under a paper overlay with the culprit's route redrawn in red and only the lit tiles and requests
+ * above it (spec: Failure presentation).
+ */
+export type Spotlight = {
+  /** The tile the run failed on (it can be off the board, for a dead end). */
+  ring: { x: number; y: number };
+  /** 0–1: how far the paper overlay has faded in. */
+  dim: number;
+  /** Each lit request's route, as the tiles it visited from its user to where it stopped. */
+  routes: { x: number; y: number }[][];
+  /** Tile keys drawn above the overlay. */
+  tiles: string[];
+  /** Request numbers (`#n`) drawn above the overlay. */
+  requests: number[];
+};
+
 export type Scene = {
   w: number;
   h: number;
@@ -84,6 +102,8 @@ export type Scene = {
   marks: Mark[];
   /** Per-tile motion during a run. */
   motion: ReadonlyMap<string, CellMotion>;
+  /** A failed run's ring, dim and lit route; null otherwise. */
+  spotlight: Spotlight | null;
 };
 
 /** Each logo sized to its 24×24 view box, so it can be placed with a transform. */
@@ -113,7 +133,7 @@ export function levelScene(level: ShippedLevel, build: Build = { pieces: [] }): 
     const c = cells.get(tileKey(b.x, b.y));
     if (c?.kind === 'junction') c.branch = b.branch;
   }
-  return { w: level.grid.w, h: level.grid.h, cells, preview: null, requests: [], down: new Set(), marks: [], motion: new Map() };
+  return { w: level.grid.w, h: level.grid.h, cells, preview: null, requests: [], down: new Set(), marks: [], motion: new Map(), spotlight: null };
 }
 
 /** The sides a cell's links leave by. */
@@ -351,7 +371,40 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
     labels += q.label;
   }
   items.sort((a, b) => a.depth - b.depth);
-  return flatSvg + items.map(i => i.svg).join('') + labels + (overlay ? overlay(g) : '');
+  const lit = s.spotlight ? spotlight(g, s, s.spotlight, reqs) : '';
+  return flatSvg + items.map(i => i.svg).join('') + labels + lit + (overlay ? overlay(g) : '');
+}
+
+/** The failure ring, and once dimming, the paper overlay with the lit route, tiles and requests on top. */
+function spotlight(g: Pen, s: Scene, sp: Spotlight, reqs: { r: RequestSprite; svg: string; label: string }[]): string {
+  const ring = (rad: number) => {
+    const p: Point[] = [];
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; p.push(g.P(sp.ring.x + .5 + Math.cos(a) * rad, sp.ring.y + .5 + Math.sin(a) * rad, TZ)); }
+    return pts(p);
+  };
+  let o = '';
+  if (sp.dim > 0) {
+    o += `<rect x="-5000" y="-5000" width="10000" height="10000" fill="#F6F6F3" opacity="${(.68 * Math.min(1, sp.dim)).toFixed(2)}"/>`;
+    const k = Math.min(1, sp.dim).toFixed(2);
+    for (const route of sp.routes) {
+      const line = route.map(t => g.P(t.x + .5, t.y + .5, TZ + 1));
+      if (!line.length) continue;
+      o += `<polyline data-route points="${pts(line)}" fill="none" stroke="#DC2626" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity="${k}"/>`
+        + `<circle cx="${f1(line[0]![0])}" cy="${f1(line[0]![1])}" r="5" fill="#DC2626" opacity="${k}"/>`;
+    }
+  }
+  o += `<polygon data-failure-ring points="${ring(.55)}" fill="rgba(220,38,38,.08)" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  if (sp.dim > 0) {
+    for (const key of sp.tiles) {
+      const c = s.cells.get(key);
+      if (!c) continue;
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      const up = raised(g, s, x, y, c, '');
+      o += (c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)) + up.svg + up.label;
+    }
+    for (const q of reqs) if (sp.requests.includes(q.r.n)) o += q.svg + q.label;
+  }
+  return `<g data-spotlight pointer-events="none">${o}</g>`;
 }
 
 export type { Pen };

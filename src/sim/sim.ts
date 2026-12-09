@@ -132,6 +132,8 @@ export interface Failure {
   x: number | null;
   y: number | null;
   request: number | null;
+  /** In a collision, the request the culprit collided with; null otherwise. */
+  other: number | null;
 }
 
 export interface Score {
@@ -179,9 +181,12 @@ function spawn(s: RunState): void {
   }
 }
 
-function fail(s: RunState, r: RequestState | null, kind: FailureKind, message: string): RunState {
+function fail(s: RunState, r: RequestState | null, kind: FailureKind, message: string, other: RequestState | null = null): RunState {
   s.status = 'failed';
-  s.failure = { kind, category: FAILURE_CATEGORY[kind], message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null };
+  s.failure = {
+    kind, category: FAILURE_CATEGORY[kind], message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null,
+    other: other ? other.id : null,
+  };
   if (r) {
     r.status = 'failed';
     r.end = s.tick;
@@ -229,13 +234,13 @@ function checkCollisions(s: RunState, before: Map<number, string>): RunState | n
   const at = new Map<string, RequestState>();
   for (const r of moving) {
     const k = tileKey(r.x, r.y);
-    if (at.has(k)) return fail(s, r, 'collision', MSG.collision);
+    if (at.has(k)) return fail(s, r, 'collision', MSG.collision, at.get(k)!);
     at.set(k, r);
   }
   // Two requests swapping tiles pass through each other mid-edge.
   for (const a of moving) for (const b of moving) {
     if (a.id < b.id && before.get(a.id) === tileKey(b.x, b.y) && before.get(b.id) === tileKey(a.x, a.y)) {
-      return fail(s, a, 'collision', MSG.collision);
+      return fail(s, a, 'collision', MSG.collision, b);
     }
   }
   return null;

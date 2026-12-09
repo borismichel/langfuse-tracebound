@@ -134,6 +134,10 @@ _Avoid_: Turn, frame, step
 The kind of failure, named on the failure card: Safety (PII leak, jailbreak, false positive), Quality (eval failed), Cost (over budget), Provider (outage) or Board rule (collision, dead end, timeout). Board rules are game rules with no real gateway counterpart.
 _Avoid_: Error type, failure class
 
+**Failure card**:
+The card docked at the bottom of the board after a failed run, with a red left edge: the failure category badge, the failure's title, `request #n, tick t`, the sim's failure text, a one-line lesson, and Show in trace, which pins the failed trace and pulses its Error row.
+_Avoid_: Error dialog, failure toast, game-over screen
+
 **Trace**:
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path

@@ -4,7 +4,7 @@
 import type { Build, ModelId, Piece } from '../sim/level.gen.ts';
 import type { ShippedLevel } from '../shell/levels.ts';
 import { HOME, U, clamp, limit, projection, type Camera } from './camera.ts';
-import { drawScene, levelScene, tileKey, type CellMotion, type Mark, type Pen, type RequestSprite, type Scene } from './scene.ts';
+import { drawScene, levelScene, tileKey, type CellMotion, type Mark, type Pen, type RequestSprite, type Scene, type Spotlight } from './scene.ts';
 import './board.css';
 
 export type Tile = { x: number; y: number };
@@ -39,6 +39,8 @@ export interface Board {
   addOverlay(draw: (g: Pen, now: number) => string): () => void;
   /** What level-placed pieces are doing this frame during a run (desk flash, cap jump, pivot swing…), by tile key. */
   setMotion(motion: ReadonlyMap<string, CellMotion>): void;
+  /** A failed run's ring, dim and lit route; null clears it. */
+  setSpotlight(spotlight: Spotlight | null): void;
   /** Nudge the whole board sideways, e.g. the shake of a refused drop. Pixels. */
   setShake(dx: number): void;
   /** The tile under a client point (the board's tile tops), or null. Works during HTML drags too. */
@@ -215,7 +217,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
 
   const rescene = () => {
     const next = levelScene(level, build);
-    scene = { ...next, preview: scene.preview, requests: scene.requests, down: scene.down, marks: scene.marks, motion: scene.motion };
+    scene = { ...next, preview: scene.preview, requests: scene.requests, down: scene.down, marks: scene.marks, motion: scene.motion, spotlight: scene.spotlight };
     dirty = true;
   };
 
@@ -227,6 +229,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     setMarks(m) { scene.marks = m; dirty = true; },
     addOverlay(fn) { overlays.add(fn); dirty = true; return () => { overlays.delete(fn); dirty = true; }; },
     setMotion(m) { scene.motion = m; dirty = true; },
+    setSpotlight(sp) { scene.spotlight = sp; dirty = true; },
     setShake(dx) { shake = dx; dirty = true; },
     tileAt,
     onClick(fn) { clicks.add(fn); return () => clicks.delete(fn); },

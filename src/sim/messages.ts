@@ -30,6 +30,27 @@ export const FAILURE_CATEGORY: Record<FailureKind, FailureCategory> = {
   deadEnd: 'Board rule', misaligned: 'Board rule', collision: 'Board rule', timeout: 'Board rule',
 };
 
+/** The failure card's title. A misaligned piece reads as a dead end. */
+export const FAILURE_TITLE: Record<FailureKind, string> = {
+  falsePositive: 'False positive', piiLeak: 'PII leak', jailbreak: 'Jailbreak', evalFailed: 'Eval failed',
+  overBudget: 'Over budget', outage: 'Model down', collision: 'Collision', deadEnd: 'Dead end', misaligned: 'Dead end',
+  timeout: 'Out of time',
+};
+
+/** The failure card's one-line lesson: how to fix it. */
+export const FAILURE_LESSON: Record<FailureKind, string> = {
+  falsePositive: 'Only malicious requests belong in the Block.',
+  piiLeak: 'Send requests with a 🔒 PII tag through a Mask before any model.',
+  jailbreak: 'Send requests with a ⚠ Attack tag to the Block.',
+  evalFailed: "A model below the request's tier answers, but the eval scores the output as failing.",
+  overBudget: 'Every request on the key shares one budget. Cheaper models leave room for the rest.',
+  outage: 'Time requests around the outage, or route them through a Virtual model with a fallback.',
+  collision: "A board rule, not a gateway one: requests can't share a tile in the same tick.",
+  deadEnd: 'A board rule: every route has to end at a model or the Block.',
+  misaligned: 'A board rule: every route has to end at a model or the Block.',
+  timeout: "A board rule: every request has to resolve before the level's last tick.",
+};
+
 export const MSG = {
   deadEnd: 'Dead end. The request ran off the end of the links.',
   misaligned: "Dead end. That piece doesn't connect from this side.",
