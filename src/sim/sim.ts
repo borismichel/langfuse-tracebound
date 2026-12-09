@@ -40,8 +40,11 @@ function pieceCell(p: Piece, locked: 'branch' | 'full' | null): Cell {
   };
 }
 
+/** What a level places on its board. */
+export type LevelLayout = Pick<Level, 'users' | 'models' | 'virtualModels' | 'guardrails' | 'walls' | 'locked'>;
+
 /** Cells placed by the level: users, models, guardrails, walls, locked pieces. */
-export function levelCells(level: Level): Map<string, Cell> {
+export function levelCells(level: LevelLayout): Map<string, Cell> {
   const cells = new Map<string, Cell>();
   for (const u of level.users) cells.set(tileKey(u.x, u.y), { kind: 'user', id: u.id });
   for (const m of level.models) cells.set(tileKey(m.x, m.y), { kind: 'model', model: m.model });
