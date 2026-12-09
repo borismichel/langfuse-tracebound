@@ -74,7 +74,7 @@ _Avoid_: Provider, target, LLM
 
 **Budget**:
 The most, in dollars, that a level's API key may spend across all its requests. Going over is a failure.
-_Avoid_: Quota, rate limit, capacity, call count
+_Avoid_: Quota, rate limit, capacity, call count, piece budget, time budget
 
 **Outage**:
 A stretch of ticks during which a model is down and fails any request that reaches it.
@@ -113,3 +113,18 @@ _Avoid_: Turn, frame, step
 **Trace**:
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path
+
+## Level design
+
+**Piece allowance**:
+The number of straights, curves and junctions a level lets the player place. Player-facing text calls them simply pieces.
+_Avoid_: Piece budget, inventory
+
+**Pressure build**:
+A tempting board that a level is designed to make fail, each for a named reason. It proves the level teaches what its brief says.
+_Avoid_: Negative test, wrong solution
+
+**Par time**:
+The target minutes for a first-time player to clear a level at one star. Designer-facing only; players never see it.
+_Avoid_: Time budget, time limit
+
