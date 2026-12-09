@@ -1,6 +1,7 @@
 // The Langfuse product chrome a level opens in, during planning, from the built file.
 import type { Page } from '@playwright/test';
-import { test, expect } from './built.ts';
+import { pathToFileURL } from 'node:url';
+import { test, expect, builtFile } from './built.ts';
 
 const open = (page: Page, name: string) =>
   page.getByRole('list', { name: 'Level select' }).getByRole('button', { name }).click();
@@ -75,4 +76,15 @@ test('the level select shows best stars kept from an earlier session', async ({ 
   await expect(levels.nth(0).getByTestId('best-stars')).toHaveText('★★★');
   await expect(levels.nth(1).getByTestId('best-stars')).toHaveText('★☆☆');
   await expect(levels.nth(2).getByTestId('best-stars')).toHaveText('☆☆☆');
+});
+
+test('the console dev hook is only installed when the page is opened with the test flag', async ({ page }) => {
+  await open(page, 'Hello, Gateway');
+  await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 1);
+  await page.goto(pathToFileURL(builtFile()).href);
+  await open(page, 'Hello, Gateway');
+  await expect(page.getByRole('region', { name: 'Pieces' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Traces' })).toBeVisible();
+  await page.waitForTimeout(300); // the hook installs in an effect after the panel paints
+  expect(await page.evaluate(() => 'tracebound' in window)).toBe(false);
 });

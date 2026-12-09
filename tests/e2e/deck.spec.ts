@@ -61,3 +61,16 @@ test('level 10 has no deck, and How to play is not offered there', async ({ page
   await expect(deck(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'How to play' })).toBeDisabled();
 });
+
+test('the deck follows the Langfuse palette rules', async ({ page }) => {
+  await openLevel1(page);
+  const d = deck(page);
+  await expect(d).toBeVisible();
+  expect(await d.innerText()).not.toContain('·');
+  const shouting = await d.evaluate(el =>
+    [el, ...el.querySelectorAll('*')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
+  expect(shouting).toBe(0);
+  await expect(d.getByTestId('deck-level')).toHaveText('Level 1');
+  await expect(d.getByTestId('deck-level').locator('.mono')).toHaveCSS('font-family', /IBM Plex Mono/);
+  await expect(d.getByTestId('deck-level-name')).toHaveText('Hello, Gateway');
+});

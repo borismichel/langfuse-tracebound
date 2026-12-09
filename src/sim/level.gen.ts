@@ -51,7 +51,7 @@ export interface Level {
    */
   keyBudget: number;
   /**
-   * The player's piece budget. A hard limit, not a star.
+   * The player's piece allowance. A hard limit, not a star.
    */
   pieces: {
     straight: number;

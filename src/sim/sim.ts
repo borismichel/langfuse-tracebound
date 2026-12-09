@@ -3,18 +3,14 @@
 import type { Build, Level, ModelId, Piece, Request, Side, VirtualModel } from './level.gen.ts';
 import { MODELS, TIER_RANK, type ModelSpec } from './models.ts';
 import { FAILURE_CATEGORY, MSG, type FailureCategory, type FailureKind } from './messages.ts';
+import { DX, DY, opp, SIDE_DIR, tileKey, type Dir } from './geometry.ts';
 
 // ── Geometry ────────────────────────────────────────────────────────────────
-export type Dir = 0 | 1 | 2 | 3; // N E S W
-const DX = [0, 1, 0, -1];
-const DY = [-1, 0, 1, 0];
-const SIDE_DIR: Record<Side, Dir> = { N: 0, E: 1, S: 2, W: 3 };
-const opp = (d: Dir): Dir => ((d + 2) % 4) as Dir;
-export const tileKey = (x: number, y: number): string => `${x},${y}`;
+export { tileKey, type Dir } from './geometry.ts';
 const STRAIGHTS = new Set(['NS', 'EW']);
 
-/** The kind of link a piece counts against in the piece budget. */
-export function budgetKind(p: Piece): 'straight' | 'curve' | 'junction' {
+/** The kind of link a piece counts against in the piece allowance. */
+export function pieceShape(p: Piece): 'straight' | 'curve' | 'junction' {
   return p.kind === 'junction' ? 'junction' : STRAIGHTS.has(p.sides) ? 'straight' : 'curve';
 }
 
@@ -71,10 +67,10 @@ export function validateBuild(level: Level, build: Build): string[] {
       const [a, b] = p.branches;
       if (a === b || a === p.stem || b === p.stem) errs.push(`junction at ${k} needs a stem and two different branches`);
     }
-    used[budgetKind(p)]++;
+    used[pieceShape(p)]++;
   }
   for (const kind of ['straight', 'curve', 'junction'] as const) {
-    if (used[kind] > level.pieces[kind]) errs.push(`uses ${used[kind]} ${kind} pieces, budget is ${level.pieces[kind]}`);
+    if (used[kind] > level.pieces[kind]) errs.push(`uses ${used[kind]} ${kind} pieces, allowance is ${level.pieces[kind]}`);
   }
   for (const b of build.branches ?? []) {
     const c = cells.get(tileKey(b.x, b.y));
@@ -101,7 +97,7 @@ export type RequestStatus = 'queued' | 'moving' | 'answered' | 'blocked' | 'fail
 
 export type RunEvent =
   | { t: number; kind: 'sent' }
-  | { t: number; kind: 'redacted'; masked: string[] }
+  | { t: number; kind: 'masked'; masked: string[] }
   | { t: number; kind: 'blocked' }
   | { t: number; kind: 'generation'; model: ModelId; via: string | null; cost: number; failedOver: boolean }
   | { t: number; kind: 'outage'; model: ModelId; via: string | null }
@@ -277,9 +273,9 @@ export function step(prev: RunState): RunState {
       case 'mask': {
         if (r.req.safety === 'pii' && !r.masked) {
           r.masked = true;
-          r.events.push({ t, kind: 'redacted', masked: (r.req.pii ?? []).map(p => p.label) });
+          r.events.push({ t, kind: 'masked', masked: (r.req.pii ?? []).map(p => p.label) });
         } else {
-          r.events.push({ t, kind: 'redacted', masked: [] });
+          r.events.push({ t, kind: 'masked', masked: [] });
         }
         r.wait = 1;
         break;
@@ -379,7 +375,7 @@ export interface Trace {
   scores: TraceScore[];
 }
 
-export function redact(input: string, pii: Request['pii']): string {
+export function maskPii(input: string, pii: Request['pii']): string {
   let out = input;
   for (const p of pii ?? []) out = out.split(p.text).join(`[REDACTED:${p.label}]`);
   return out;
@@ -404,15 +400,15 @@ export function tracesAt(s: RunState, t: number): Trace[] {
     const events = r.events.filter(e => e.t <= t);
     const obs: Observation[] = [];
     const scores: TraceScore[] = [];
-    const masked = events.some(e => e.kind === 'redacted' && e.masked.length > 0);
-    const input = masked ? redact(r.req.input, r.req.pii) : r.req.input;
+    const masked = events.some(e => e.kind === 'masked' && e.masked.length > 0);
+    const input = masked ? maskPii(r.req.input, r.req.pii) : r.req.input;
     let output: string | null = null;
     let cost = 0;
     let end = Math.min(r.end ?? s.tick, t);
     let generating = false;
     const failure = events.find(e => e.kind === 'error')?.failure ?? null;
     for (const e of events) {
-      if (e.kind === 'redacted') {
+      if (e.kind === 'masked') {
         obs.push({
           type: 'GUARDRAIL', name: 'mask', start: e.t, end: e.t + 1,
           level: e.masked.length ? 'WARNING' : 'DEFAULT',

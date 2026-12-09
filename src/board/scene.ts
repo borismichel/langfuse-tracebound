@@ -1,20 +1,13 @@
 // What the board shows, and how to draw it as SVG markup for one camera pose. Pure: no DOM.
 // The look is a white-card architect's model on warm paper (spec: Board, art and motion → Look).
-import slopus from '../assets/models/slopus.svg?raw';
-import sock from '../assets/models/sock.svg?raw';
-import tuna from '../assets/models/tuna.svg?raw';
+import { MODEL_LOGOS } from '../assets/models/logos.ts';
 import type { Build, ModelId, Piece, Side } from '../sim/level.gen.ts';
 import { MODELS } from '../sim/models.ts';
+import { DIRS, DX, DY, opp, SIDE_DIR, SIDES, tileKey, type Dir } from '../sim/geometry.ts';
 import type { ShippedLevel } from '../shell/levels.ts';
 import { projection, type Camera, type Point, type Projection } from './camera.ts';
 
-/** A side of a tile: 0 N, 1 E, 2 S, 3 W. */
-export type Dir = 0 | 1 | 2 | 3;
-const SIDE_DIR: Record<Side, Dir> = { N: 0, E: 1, S: 2, W: 3 };
-const LETTER: readonly Side[] = ['N', 'E', 'S', 'W'];
-const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-const opp = (d: Dir) => ((d + 2) % 4) as Dir;
-export const tileKey = (x: number, y: number) => `${x},${y}`;
+export { tileKey, type Dir } from '../sim/geometry.ts';
 
 export type Lock = 'branch' | 'full';
 
@@ -108,7 +101,7 @@ export type Scene = {
 
 /** Each logo sized to its 24×24 view box, so it can be placed with a transform. */
 const sized = (svg: string) => svg.replace('<svg ', '<svg width="24" height="24" overflow="visible" ');
-const LOGO: Record<ModelId, string> = { slopus: sized(slopus), sock: sized(sock), tuna: sized(tuna) };
+const LOGO = Object.fromEntries(Object.entries(MODEL_LOGOS).map(([id, svg]) => [id, sized(svg)])) as Record<ModelId, string>;
 /** Cap and cube colours. Slopus coral, Sock black, Tuna green. */
 export const MODEL_COLOUR: Record<ModelId, string> = { slopus: '#D97757', sock: '#121214', tuna: '#10A37F' };
 /** Plinth height steps: taller for bigger models. */
@@ -147,7 +140,7 @@ function ends(c: SceneCell | undefined): Dir[] {
 
 /** Sides of (x, y) that a neighbour's link points into: where a destination draws its stub. */
 function stubs(s: Scene, x: number, y: number): Dir[] {
-  return ([0, 1, 2, 3] as Dir[]).filter(d => ends(s.cells.get(tileKey(x + DX[d]!, y + DY[d]!))).includes(opp(d)));
+  return DIRS.filter(d => ends(s.cells.get(tileKey(x + DX[d]!, y + DY[d]!))).includes(opp(d)));
 }
 
 // ── Drawing ─────────────────────────────────────────────────────────────────
@@ -205,8 +198,8 @@ export function pen(pr: Projection) {
     const A = sideP(x, y, a), B = sideP(x, y, b), M = mid(x, y);
     return a % 2 !== b % 2 ? `M${pts([A])} Q${pts([M])} ${pts([B])}` : `M${pts([A])} L${pts([B])}`;
   };
-  const stub = (x: number, y: number, d: Dir, to: Point = mid(x, y)) => track(`M${pts([sideP(x, y, d)])} L${pts([to])}`);
-  const track = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`;
+  const stub = (x: number, y: number, d: Dir, to: Point = mid(x, y)) => linkPath(`M${pts([sideP(x, y, d)])} L${pts([to])}`);
+  const linkPath = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`;
   const dotted = (d: string) => `<path d="${d}" fill="none" stroke="#B4B4AE" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/>`;
   /** A small white chip in Langfuse's badge style, floating above a point. */
   const chip = (pt: Point, text: string, logo?: ModelId, lift = 12) => {
@@ -215,7 +208,7 @@ export function pen(pr: Projection) {
     if (logo) h += `<g transform="translate(${f1(x0 + 5)} ${f1(y0 + 4)}) scale(.5)">${LOGO[logo]}</g>`;
     return h + `<text x="${f1(x0 + (logo ? 22 : 7))}" y="${f1(y0 + 14)}" ${FONT} font-size="11.5" fill="#27272A">${esc(text)}</text>`;
   };
-  return { P, prism, box, flat, sideP, mid, path, stub, track, dotted, chip };
+  return { P, prism, box, flat, sideP, mid, path, stub, linkPath, dotted, chip };
 }
 
 type Pen = ReturnType<typeof pen>;
@@ -227,13 +220,13 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
     c.kind !== 'wall' && 'locked' in c && c.locked ? 'stroke="#18181B" stroke-width="2.2" stroke-linejoin="round"' : TILE);
   let o = tile;
   switch (c.kind) {
-    case 'link': o += g.track(g.path(x, y, c.sides[0], c.sides[1])); break;
+    case 'link': o += g.linkPath(g.path(x, y, c.sides[0], c.sides[1])); break;
     case 'junction': {
       // During a run the pivot swings to the branch it now points at: the lever turns, the solid branch follows halfway.
       const mo = s.motion.get(tileKey(x, y)), branch = mo?.branch ?? c.branch, a = mo?.swing ?? 1, e = 1 - Math.pow(1 - a, 3);
       const on = c.branches[branch], off = c.branches[1 - branch]!;
       const solid = a < .5 ? off : on, faint = solid === on ? off : on;
-      o += g.dotted(g.path(x, y, c.stem, faint)) + g.track(g.path(x, y, c.stem, solid));
+      o += g.dotted(g.path(x, y, c.stem, faint)) + g.linkPath(g.path(x, y, c.stem, solid));
       const M = g.mid(x, y), T1 = g.sideP(x, y, on), T0 = g.sideP(x, y, off), over = 1 + .25 * Math.sin(a * Math.PI);
       const tx = M[0] + (T0[0] + (T1[0] - T0[0]) * e - M[0]) * .55 * over, ty = M[1] + (T0[1] + (T1[1] - T0[1]) * e - M[1]) * .55 * over;
       o += `<circle cx="${f1(M[0])}" cy="${f1(M[1])}" r="${f1(7.5 + 3 * Math.sin(a * Math.PI))}" fill="#FBFF81" stroke="${INK}" stroke-width="1.6"/>`
@@ -244,7 +237,7 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
     case 'user': o += g.stub(x, y, c.facing); break;
     case 'mask': {
       const axis: Dir[] = stubs(s, x, y).some(d => d % 2 === 0) && !stubs(s, x, y).some(d => d % 2 === 1) ? [0, 2] : [1, 3];
-      o += g.track(g.path(x, y, axis[0]!, axis[1]!));
+      o += g.linkPath(g.path(x, y, axis[0]!, axis[1]!));
       break;
     }
     case 'block': {
@@ -347,8 +340,8 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
       continue;
     }
     const extra = (c.kind === 'model' ? ` data-model="${c.model}"${s.down.has(c.model) ? ' data-down="true"' : ''}` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '')
-      + (c.kind === 'link' ? ` data-sides="${[...c.sides].sort().map(d => LETTER[d]).join('')}"` : '')
-      + (c.kind === 'junction' ? ` data-stem="${LETTER[c.stem]}" data-branch="${LETTER[c.branches[c.branch]]}"` : '');
+      + (c.kind === 'link' ? ` data-sides="${[...c.sides].sort().map(d => SIDES[d]).join('')}"` : '')
+      + (c.kind === 'junction' ? ` data-stem="${SIDES[c.stem]}" data-branch="${SIDES[c.branches[c.branch]]}"` : '');
     flatSvg += `<g data-tile="${key}" data-kind="${c.kind}"${extra}>${c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)}</g>`;
     // Requests inside the Mask's tunnel are drawn between its walls, so the tunnel hides them.
     const inside = c.kind === 'mask' ? reqs.filter(q => q.key === key) : [];

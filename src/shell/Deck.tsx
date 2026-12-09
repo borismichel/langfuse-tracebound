@@ -35,7 +35,8 @@ export function Deck({ level, onClose }: Props) {
       <div class="deck" role="dialog" aria-modal="true" aria-label="Briefing deck">
         <div class="deck-art" dangerouslySetInnerHTML={{ __html: illustration(card.illustration) ?? '' }} />
         <div class="deck-body">
-          <p class="deck-level">Level <span class="mono">{level.id}</span> · {level.name}</p>
+          <p class="deck-level" data-testid="deck-level">Level <span class="mono">{level.id}</span></p>
+          <p class="deck-level-name" data-testid="deck-level-name">{level.name}</p>
           <h2 class="deck-heading">{card.heading}</h2>
           <p class="deck-text">{cardText(card.text)}</p>
         </div>

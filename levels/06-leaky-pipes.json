@@ -99,7 +99,7 @@
   },
   "solutions": [
     {
-      "name": "split first, redact only PII",
+      "name": "split first, mask only PII",
       "earns": [
         "cost",
         "latency"

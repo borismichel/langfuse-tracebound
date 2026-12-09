@@ -123,3 +123,26 @@ test('a failed run stops and offers Back to planning', async ({ page }) => {
   await button(page, 'Back to planning').click();
   await expect(button(page, 'Run')).toBeVisible();
 });
+
+test('an over-provisioned answer floats a plain "+$n" and folds to "✓ answered"', async ({ page }) => {
+  // Level 1's pressure build "both to Sock": Max's small request is answered by Sock.
+  const level = JSON.parse(readFileSync(join(root, 'levels', '01-hello-gateway.json'), 'utf8')) as { pressure: { name: string; build: unknown }[] };
+  await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 1);
+  // The board redraws every frame, so collect each floating label as it appears.
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as unknown as { floats: Set<string> }).floats = seen;
+    new MutationObserver(() => {
+      for (const f of document.querySelectorAll('[data-float]')) seen.add(f.textContent ?? '');
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const build = level.pressure.find(p => p.name === 'both to Sock')!.build;
+  await page.evaluate(b => (window as unknown as { tracebound: { run(b: unknown): void } }).tracebound.run(b), build);
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' }).click();
+  await expect(page.getByRole('dialog', { name: 'Level solved' })).toBeVisible({ timeout: 15_000 });
+  await expect(chats(page).nth(1)).toHaveAttribute('data-folded', 'true');
+  await expect(chats(page).nth(1).getByRole('button', { name: /Max #2/ })).toHaveText('Max #2 ✓ answered');
+  const floats = await page.evaluate(() => [...(window as unknown as { floats: Set<string> }).floats]);
+  expect(floats.filter(f => f.startsWith('+$'))).toEqual(['+$2']);
+  expect(floats.join(' ')).not.toContain('💸');
+});
