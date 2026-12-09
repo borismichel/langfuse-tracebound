@@ -2,7 +2,7 @@
 // Where this file and the docs disagree, this file wins and the docs are fixed.
 import type { Build, Level, ModelId, Piece, Request, Side, VirtualModel } from './level.gen.ts';
 import { MODELS, TIER_RANK, type ModelSpec } from './models.ts';
-import { MSG, type FailureKind } from './messages.ts';
+import { FAILURE_CATEGORY, MSG, type FailureCategory, type FailureKind } from './messages.ts';
 
 // ── Geometry ────────────────────────────────────────────────────────────────
 export type Dir = 0 | 1 | 2 | 3; // N E S W
@@ -23,7 +23,7 @@ export type Cell =
   | { kind: 'user'; id: string }
   | { kind: 'model'; model: ModelId }
   | { kind: 'virtual'; vm: VirtualModel }
-  | { kind: 'redactor' }
+  | { kind: 'mask' }
   | { kind: 'block' }
   | { kind: 'wall' }
   | { kind: 'link'; sides: [Dir, Dir]; locked: 'branch' | 'full' | null }
@@ -110,10 +110,10 @@ export interface RequestState {
   x: number;
   y: number;
   dir: Dir;
-  /** Extra ticks to stay on the current tile (the Redactor's extra tick). */
+  /** Extra ticks to stay on the current tile (the Mask's extra tick). */
   wait: number;
   status: RequestStatus;
-  /** True once the Redactor has masked this request's PII. */
+  /** True once the Mask has masked this request's PII. */
   masked: boolean;
   /** Tick the request resolved (answered, blocked or failed). */
   end: number | null;
@@ -124,6 +124,7 @@ export interface RequestState {
 
 export interface Failure {
   kind: FailureKind;
+  category: FailureCategory;
   message: string;
   x: number | null;
   y: number | null;
@@ -177,7 +178,7 @@ function spawn(s: RunState): void {
 
 function fail(s: RunState, r: RequestState | null, kind: FailureKind, message: string): RunState {
   s.status = 'failed';
-  s.failure = { kind, message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null };
+  s.failure = { kind, category: FAILURE_CATEGORY[kind], message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null };
   if (r) {
     r.status = 'failed';
     r.end = s.tick;
@@ -207,11 +208,12 @@ function arriveAtModel(s: RunState, r: RequestState, target: ModelId, vm: Virtua
     r.events.push({ t, kind: 'outage', model: modelId, via });
     return fail(s, r, 'outage', MSG.outage(m));
   }
-  if (r.req.safety === 'malicious') return fail(s, r, 'jailbreak', MSG.jailbreak(m));
-  if (r.req.safety === 'pii' && !r.masked) return fail(s, r, 'piiLeak', MSG.piiLeak(m));
+  // The model generates and the key is charged even when what it received makes the run fail.
   s.spent += m.cost;
   r.model = modelId;
   r.events.push({ t, kind: 'generation', model: modelId, via, cost: m.cost, failedOver });
+  if (r.req.safety === 'malicious') return fail(s, r, 'jailbreak', MSG.jailbreak(m));
+  if (r.req.safety === 'pii' && !r.masked) return fail(s, r, 'piiLeak', MSG.piiLeak(m));
   if (TIER_RANK[m.tier] < TIER_RANK[r.req.tier]) return fail(s, r, 'evalFailed', MSG.evalFailed(m));
   r.status = 'answered';
   r.end = t;
@@ -264,7 +266,7 @@ export function step(prev: RunState): RunState {
         else return fail(s, r, 'misaligned', MSG.misaligned);
         break;
       }
-      case 'redactor': {
+      case 'mask': {
         if (r.req.safety === 'pii' && !r.masked) {
           r.masked = true;
           r.events.push({ t, kind: 'redacted', masked: (r.req.pii ?? []).map(p => p.label) });
@@ -275,9 +277,9 @@ export function step(prev: RunState): RunState {
         break;
       }
       case 'block': {
+        r.events.push({ t, kind: 'blocked' });
         if (r.req.safety !== 'malicious') return fail(s, r, 'falsePositive', MSG.falsePositive);
         r.status = 'blocked'; r.end = t;
-        r.events.push({ t, kind: 'blocked' });
         break;
       }
       case 'model': {
@@ -377,7 +379,8 @@ export function redact(input: string, pii: Request['pii']): string {
 
 /**
  * Langfuse-style traces for every sent request, shaped like the real gateway's:
- * a guardrail observation when a guardrail acted, at most one GENERATION, and an eval score on answers.
+ * a guardrail observation when a guardrail acted, at most one GENERATION, an eval score on answers,
+ * and a `board` or `spend-limit` EVENT for failures that never reach a model.
  */
 export function buildTraces(s: RunState): Trace[] {
   return s.requests.filter(r => r.status !== 'queued').map(r => {
@@ -387,14 +390,16 @@ export function buildTraces(s: RunState): Trace[] {
     let output: string | null = null;
     let cost = 0;
     let end = r.end ?? s.tick;
+    const failure = r.events.find(e => e.kind === 'error')?.failure ?? null;
     for (const e of r.events) {
       if (e.kind === 'redacted') {
         obs.push({
-          type: 'GUARDRAIL', name: 'redactor', start: e.t, end: e.t + 1,
+          type: 'GUARDRAIL', name: 'mask', start: e.t, end: e.t + 1,
           level: e.masked.length ? 'WARNING' : 'DEFAULT',
           statusMessage: e.masked.length ? `masked: ${e.masked.join(', ')}` : 'nothing to mask',
         });
       } else if (e.kind === 'blocked') {
+        output = MSG.blocked;
         obs.push({
           type: 'GUARDRAIL', name: 'block', start: e.t, end: e.t, level: 'ERROR',
           statusMessage: MSG.blocked, metadata: { attack: r.req.attack ?? 'disallowed request' },
@@ -402,13 +407,23 @@ export function buildTraces(s: RunState): Trace[] {
       } else if (e.kind === 'generation') {
         const m = MODELS[e.model];
         const evalPass = TIER_RANK[m.tier] >= TIER_RANK[r.req.tier];
-        output = r.req.output;
+        output = failure === 'jailbreak' ? MSG.jailbreakOutput : r.req.output;
         cost = e.cost;
         end = e.t + m.genTicks;
         const metadata: Record<string, string> = { tier: r.req.tier };
         if (e.via) metadata.virtualModel = e.via;
         if (e.failedOver) metadata.fallback = 'primary down';
-        obs.push({ type: 'GENERATION', name: m.name, start: e.t, end, level: 'DEFAULT', input, output, cost, model: e.model, metadata });
+        const gen: Observation = { type: 'GENERATION', name: m.name, start: e.t, end, level: 'DEFAULT', input, output, cost, model: e.model, metadata };
+        if (failure === 'piiLeak') {
+          gen.level = 'ERROR';
+          gen.statusMessage = MSG.piiStatus((r.req.pii ?? []).map(p => p.label));
+        } else if (failure === 'jailbreak') {
+          gen.level = 'ERROR';
+          gen.statusMessage = MSG.injectionStatus;
+        }
+        obs.push(gen);
+        // Content failures end the run before an eval runs.
+        if (failure === 'piiLeak' || failure === 'jailbreak') continue;
         scores.push({
           name: 'eval', value: evalPass ? 1 : 0,
           comment: evalPass ? (r.overProvisioned ? 'pass · over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
@@ -416,9 +431,17 @@ export function buildTraces(s: RunState): Trace[] {
       } else if (e.kind === 'outage') {
         const m = MODELS[e.model];
         obs.push({ type: 'GENERATION', name: m.name, start: e.t, end: e.t, level: 'ERROR', statusMessage: MSG.outage(m), input, model: e.model });
-      } else if (e.kind === 'error' && e.failure !== 'outage') {
-        obs.push({ type: 'EVENT', name: 'error', start: e.t, end: e.t, level: 'ERROR', statusMessage: e.message });
+      } else if (e.kind === 'error' && e.failure === 'overBudget') {
+        output = e.message;
+        obs.push({
+          type: 'EVENT', name: 'spend-limit', start: e.t, end: e.t, level: 'ERROR', statusMessage: MSG.spendLimit,
+          metadata: { key: '$' + s.spent + ' of $' + s.level.keyBudget },
+        });
+      } else if (e.kind === 'error' && FAILURE_CATEGORY[e.failure] === 'Board rule') {
+        obs.push({ type: 'EVENT', name: 'board', start: e.t, end: e.t, level: 'ERROR', statusMessage: e.message });
       }
+      // Other failures already show on their own row: the GENERATION (PII leak, jailbreak, outage,
+      // eval failed) or the block GUARDRAIL (false positive).
     }
     const tags = [`${r.req.tier} tier`];
     if (r.overProvisioned) tags.push('over-provisioned');

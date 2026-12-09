@@ -42,7 +42,7 @@
   ],
   "guardrails": [
     {
-      "kind": "redactor",
+      "kind": "mask",
       "x": 5,
       "y": 1
     },
@@ -341,7 +341,7 @@
   },
   "solutions": [
     {
-      "name": "fix the starting branch, split after the Redactor",
+      "name": "fix the starting branch, split after the Mask",
       "earns": [
         "cost",
         "latency"
@@ -467,7 +467,7 @@
       }
     },
     {
-      "name": "split after the Redactor starts on Tuna",
+      "name": "split after the Mask starts on Tuna",
       "expect": "fail:evalFailed",
       "build": {
         "pieces": [
@@ -529,7 +529,7 @@
       }
     },
     {
-      "name": "split after the Redactor, starting branch not fixed",
+      "name": "split after the Mask, starting branch not fixed",
       "expect": "fail:piiLeak",
       "build": {
         "pieces": [

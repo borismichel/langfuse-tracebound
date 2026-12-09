@@ -110,7 +110,7 @@ export interface VirtualModel {
   fallback: ModelId;
 }
 export interface Guardrail {
-  kind: "redactor" | "block";
+  kind: "mask" | "block";
   x: number;
   y: number;
 }
@@ -189,7 +189,7 @@ export interface Request {
 }
 export interface PiiSpan {
   /**
-   * Exact substring of the input that the Redactor masks.
+   * Exact substring of the input that the Mask masks.
    */
   text: string;
   /**

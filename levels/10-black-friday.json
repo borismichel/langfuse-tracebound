@@ -54,7 +54,7 @@
   ],
   "guardrails": [
     {
-      "kind": "redactor",
+      "kind": "mask",
       "x": 3,
       "y": 1
     },

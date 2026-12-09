@@ -1,7 +1,7 @@
 {
   "id": 6,
   "name": "Leaky Pipes",
-  "intro": "The Redactor masks personal data, but every request that passes through it waits an <b>extra tick</b>. Only the <b>PII</b> requests need it, and the <b>$7</b> budget won't cover sending everything to <b>Sock</b>.",
+  "intro": "The Mask masks personal data, but every request that passes through it waits an <b>extra tick</b>. Only the <b>PII</b> requests need it, and the <b>$7</b> budget won't cover sending everything to <b>Sock</b>.",
   "goal": "New: redact only the requests that need it.",
   "grid": {
     "w": 10,
@@ -37,7 +37,7 @@
   ],
   "guardrails": [
     {
-      "kind": "redactor",
+      "kind": "mask",
       "x": 3,
       "y": 3
     }
@@ -214,7 +214,7 @@
   ],
   "pressure": [
     {
-      "name": "everything through the Redactor",
+      "name": "everything through the Mask",
       "expect": "miss-latency",
       "build": {
         "pieces": [
@@ -317,7 +317,7 @@
       }
     },
     {
-      "name": "no Redactor",
+      "name": "no Mask",
       "expect": "fail:piiLeak",
       "build": {
         "pieces": [
@@ -438,7 +438,7 @@
       }
     },
     {
-      "name": "everything through the Redactor to Sock",
+      "name": "everything through the Mask to Sock",
       "expect": "fail:overBudget",
       "build": {
         "pieces": [

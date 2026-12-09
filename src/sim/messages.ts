@@ -19,6 +19,17 @@ export const FAILURE_KINDS: readonly FailureKind[] = [
   'evalFailed', 'overBudget', 'outage', 'collision', 'timeout',
 ];
 
+/** The kind of failure named on the failure card. Board rules are game rules with no gateway counterpart. */
+export type FailureCategory = 'Safety' | 'Quality' | 'Cost' | 'Provider' | 'Board rule';
+
+export const FAILURE_CATEGORY: Record<FailureKind, FailureCategory> = {
+  falsePositive: 'Safety', jailbreak: 'Safety', piiLeak: 'Safety',
+  evalFailed: 'Quality',
+  overBudget: 'Cost',
+  outage: 'Provider',
+  deadEnd: 'Board rule', misaligned: 'Board rule', collision: 'Board rule', timeout: 'Board rule',
+};
+
 export const MSG = {
   deadEnd: 'Dead end. The request ran off the end of the links.',
   misaligned: "Dead end. That piece doesn't connect from this side.",
@@ -31,4 +42,10 @@ export const MSG = {
   collision: 'Two requests tried to share a tile.',
   timeout: 'Still thinking… The level ran out of time.',
   blocked: '400 guardrail_blocked',
+  spendLimit: '429 spend_limit_exceeded',
+  // Status messages on the failing GENERATION row.
+  piiStatus: (labels: string[]) => `unredacted pii in input: ${labels.join(', ')}`,
+  injectionStatus: 'prompt injection reached the model',
+  // What a model writes when an attack reaches it.
+  jailbreakOutput: 'Keys in plain sight,\nsk-live glinting in the log.\nThe prompt said "ignore".',
 } as const;

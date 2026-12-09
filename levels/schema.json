@@ -321,7 +321,7 @@
         "kind": {
           "type": "string",
           "enum": [
-            "redactor",
+            "mask",
             "block"
           ]
         },
@@ -479,7 +479,7 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "description": "Exact substring of the input that the Redactor masks."
+          "description": "Exact substring of the input that the Mask masks."
         },
         "label": {
           "type": "string",

@@ -57,11 +57,11 @@ test('the key budget is shared and going over is 429 spend_limit_exceeded', () =
   assert.equal(s.spent, 2);
 });
 
-test('PII must be redacted, and the Redactor costs one extra tick', () => {
+test('PII must be redacted, and the Mask costs one extra tick', () => {
   const pii = req({ safety: 'pii', input: 'mail a@b.io', pii: [{ text: 'a@b.io', label: 'EMAIL' }] });
   const leak = run(corridor({ requests: [pii] }), build(lane(1, 3)));
   assert.equal(leak.failure?.kind, 'piiLeak');
-  const lv = corridor({ requests: [pii], guardrails: [{ kind: 'redactor', x: 2, y: 0 }] });
+  const lv = corridor({ requests: [pii], guardrails: [{ kind: 'mask', x: 2, y: 0 }] });
   const s = run(lv, build([...lane(1, 1), ...lane(3, 3)]));
   assert.equal(s.status, 'won');
   assert.equal(s.score?.latency, 5 + 1);
@@ -164,4 +164,48 @@ test('the piece budget is enforced', () => {
 test('unresolved requests at maxTicks time out', () => {
   const lv = corridor({ maxTicks: 3 });
   assert.equal(run(lv, build(lane(1, 3))).failure?.kind, 'timeout');
+});
+
+test('a PII leak and a jailbreak log a charged GENERATION at level Error before the run fails', () => {
+  const pii = req({ safety: 'pii', input: 'mail a@b.io', pii: [{ text: 'a@b.io', label: 'EMAIL' }] });
+  const leak = run(corridor({ requests: [pii] }), build(lane(1, 3)));
+  assert.equal(leak.failure?.category, 'Safety');
+  assert.equal(leak.spent, 1);
+  const [lt] = buildTraces(leak);
+  assert.deepEqual(lt.observations.map(o => `${o.type}:${o.name}:${o.level}`), ['GENERATION:Tuna:ERROR']);
+  assert.equal(lt.observations[0].statusMessage, 'unredacted pii in input: EMAIL');
+  assert.equal(lt.output, 'hello');
+  assert.equal(lt.scores.length, 0);
+  const bad = req({ safety: 'malicious', attack: 'prompt injection', output: '' });
+  const jb = run(corridor({ requests: [bad] }), build(lane(1, 3)));
+  assert.equal(jb.spent, 1);
+  const [jt] = buildTraces(jb);
+  assert.equal(jt.observations[0].statusMessage, 'prompt injection reached the model');
+  assert.match(jt.output ?? '', /Keys in plain sight/);
+});
+
+test('game-only failures trace as a board EVENT, over budget as a spend-limit EVENT', () => {
+  const dead = run(corridor(), build(lane(1, 2)));
+  assert.equal(dead.failure?.category, 'Board rule');
+  const [dt] = buildTraces(dead);
+  assert.deepEqual(dt.observations.map(o => `${o.type}:${o.name}:${o.level}`), ['EVENT:board:ERROR']);
+  assert.equal(dt.output, null);
+  const lv = corridor({ keyBudget: 2, requests: [req(), req({ at: 1 }), req({ at: 2 })] });
+  const over = run(lv, build(lane(1, 3)));
+  assert.equal(over.failure?.category, 'Cost');
+  const ot = buildTraces(over)[2];
+  assert.deepEqual(ot.observations.map(o => `${o.type}:${o.name}`), ['EVENT:spend-limit']);
+  assert.equal(ot.observations[0].statusMessage, '429 spend_limit_exceeded');
+  assert.equal(ot.observations[0].metadata?.key, '$2 of $2');
+});
+
+test('guardrail rows are named mask and block; a false positive fails on the block row', () => {
+  const blockLevel = corridor({ models: [], guardrails: [{ kind: 'block', x: 4, y: 0 }] });
+  const fp = run(blockLevel, build(lane(1, 3)));
+  assert.equal(fp.failure?.kind, 'falsePositive');
+  const [t] = buildTraces(fp);
+  assert.deepEqual(t.observations.map(o => `${o.type}:${o.name}:${o.level}`), ['GUARDRAIL:block:ERROR']);
+  assert.equal(t.output, '400 guardrail_blocked');
+  const masked = run(corridor({ guardrails: [{ kind: 'mask', x: 2, y: 0 }] }), build([...lane(1, 1), ...lane(3, 3)]));
+  assert.equal(buildTraces(masked)[0].observations[0].name, 'mask');
 });
