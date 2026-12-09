@@ -1,0 +1,3 @@
+# Collisions are a board rule
+
+Two requests on one tile after a tick, or two requests swapping tiles, fail the run as a collision, including one user's requests sent in the same tick. Collisions make junction timing and merging matter, which is where much of the puzzle lives, but they have no gateway counterpart. An earlier design reported them as "429: rate limited"; that taught a false fact about the gateway and clashed with the real `429 spend_limit_exceeded`. Collisions now carry the Board rule failure category (a dashed grey badge) with no HTTP code, alongside dead ends, misaligned pieces and timeouts.
