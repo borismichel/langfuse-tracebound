@@ -146,6 +146,14 @@
   .q { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #F4F4F5; font-size: 12.5px; }
   .q .tk { font: 11px "IBM Plex Mono", monospace; color: #A1A1AA; width: 26px; flex: none; padding-top: 2px; }
   .q .tx { flex: 1; } .q .meta { font-size: 11px; color: #71717A; margin-top: 2px; display: flex; gap: 5px; align-items: center; }
+  .parts { position: absolute; left: 14px; top: 56px; background: #fff; padding: 10px 14px 8px !important; border: 1px solid #E4E4E7; border-radius: 10px; padding: 8px 10px 6px; box-shadow: 0 2px 10px rgba(0,0,0,.06); z-index: 4; user-select: none; }
+  .parts h4 { margin: 0 0 4px; font: 500 11.5px "IBM Plex Sans", sans-serif; color: #71717A; }
+  .part { display: flex; align-items: center; gap: 4px; padding: 2px 4px; margin: 0 -4px; border-radius: 8px; cursor: grab; touch-action: none; }
+  .part:hover { background: #F4F4F5; } .part:active { cursor: grabbing; }
+  .part b { font: 600 22px "IBM Plex Mono", monospace; color: #18181B; min-width: 38px; }
+  .part.out { opacity: .35; cursor: not-allowed; } .part.out:hover { background: none; }
+  .part small { display: block; font-size: 11.5px; color: #71717A; font-weight: 400; font-family: "IBM Plex Sans", sans-serif; margin-top: -3px; }
+  .partFloat { position: fixed; pointer-events: none; z-index: 60; opacity: .85; transform: translate(-50%, -60%); filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
   .proto-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; background: #4C1D95; color: #fff; border-radius: 999px; padding: 5px; box-shadow: 0 6px 24px rgba(76,29,149,.45); font: 500 13px "IBM Plex Sans", sans-serif; z-index: 50; }
   .proto-bar button { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 15px; }
   .proto-bar button:hover { background: rgba(255,255,255,.28); }
@@ -165,7 +173,7 @@
       <div class="mid">
         <div class="bbar" id="bbar"></div>
         <svg id="board" viewBox="55 40 590 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="toast"></div><div id="pop"></div>
+        <div id="toast"></div><div id="pop"></div><div class="parts" id="parts" hidden></div>
         <div class="nav">
           <button id="nCompass" title="Drag to rotate, click to reset the view"><svg viewBox="0 0 40 40" width="40" height="40"><g id="needle"><path d="M20 6l5 14h-10z" fill="#DC2626"/><path d="M20 34l5-14h-10z" fill="#A1A1AA"/></g><circle cx="20" cy="20" r="2" fill="#fff"/></svg></button>
           <button id="nTilt" title="Switch between top-down and tilted">2D</button>
@@ -177,7 +185,7 @@
     </div>
   </main>
 </div>
-<div class="tally" id="tally" hidden></div>
+<div class="tally" id="tally" hidden></div><div class="partFloat" id="partFloat" hidden></div>
 <div class="proto-bar" id="protoBar"><button id="pvPrev" title="Previous variant (←)">‹</button><span id="pvLabel"></span><button id="pvNext" title="Next variant (→)">›</button></div>
 <script>
 // ============================================================
@@ -419,12 +427,66 @@ function renderPop() {
 document.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && !b.disabled) cAct(b.dataset.c); });
 
 // ============================================================
+// Variant D: parts list, LEGO-instruction style. Drag a part onto the board (it turns to fit), click to rotate, right-click to remove.
+// Counts are per shape here (straight, curve, junction), unlike A–C where straights and curves share one link allowance.
+// ============================================================
+const PARTS = { straight: 8, curve: 2, junction: 2 };
+const D = { dragging: null };
+const shapeOf = p => p.k === 'junction' ? 'junction' : isStraight(p) ? 'straight' : 'curve';
+const partsLeft = t => PARTS[t] - Object.values(BUILD).filter(p => shapeOf(p) === t).length;
+function orients(t) {
+  if (t === 'straight') return [{ k: 'link', a: Wd, b: E }, { k: 'link', a: N, b: S_ }];
+  if (t === 'curve') return [0, 1, 2, 3].map(d => ({ k: 'link', a: d, b: (d + 1) % 4 }));
+  const out = []; for (const s of [Wd, N, E, S_]) { const o = [1, 2, 3].map(i => (s + i) % 4);
+    for (const [b0, b1] of [[o[1], o[0]], [o[1], o[2]], [o[0], o[2]]]) out.push({ k: 'junction', s, b0, b1, act: 0 }); }
+  return out;
+}
+const sameOrient = (p, q) => p.k === q.k && (p.k === 'link' ? [p.a, p.b].sort() + '' === [q.a, q.b].sort() + '' : p.s === q.s && [p.b0, p.b1].sort() + '' === [q.b0, q.b1].sort() + '');
+function bestFit(key, t) {
+  const open = openPorts(key), score = p => ports(p).filter(d => open.includes(d)).length + (p.k === 'junction' && open.includes(p.s) && upstream(key, p.s) ? .5 : 0);
+  return orients(t).map((p, i) => ({ p, sc: score(p), i })).sort((x, y) => y.sc - x.sc || x.i - y.i)[0].p;
+}
+function dDrop(key, t) {
+  if (!key) return;
+  if (LEVEL[key] || BUILD[key]) return deny(key, LEVEL[key]?.locked ? lockedMsg() : 'That tile is taken. Right-click a part to remove it.');
+  if (partsLeft(t) <= 0) return deny(key, `No ${t}s left.`);
+  const b = snap(); BUILD[key] = { ...bestFit(key, t) }; fx('ring', key, { col: '#9BA10F' }); commit(b, `drop ${t} on ${key}: ${describe(BUILD[key])}`);
+}
+function dClick(key) {
+  if (LEVEL[key]) return LEVEL[key].locked ? deny(key, lockedMsg()) : null;
+  const p = BUILD[key]; if (!p) return toast('Drag a part from the list onto the board.');
+  const o = orients(shapeOf(p)), i = o.findIndex(q => sameOrient(q, p)), b = snap();
+  BUILD[key] = { ...o[(i + 1) % o.length], act: p.act || 0 }; commit(b, `rotate ${key} → ${describe(BUILD[key])}`);
+}
+function dRemove(key) {
+  if (LEVEL[key]) return deny(key, LEVEL[key].locked ? lockedMsg() : `That ${LEVEL[key].k} is part of the level.`);
+  const p = BUILD[key]; if (!p) return; const b = snap(); delete BUILD[key];
+  fx('float', key, { text: '+1 ' + shapeOf(p), col: '#52525B' }); commit(b, `remove ${key} (${shapeOf(p)} back to the list)`);
+}
+function partIcon(p, w = 48) { // a small tile in the board's default view: W upper-left, N upper-right, E lower-right, S lower-left
+  const M = [[33, 10.5], [33, 19.5], [15, 19.5], [15, 10.5]], C = [24, 15];
+  const d = (a, b) => a % 2 !== b % 2 ? `M${M[a]} Q${C} ${M[b]}` : `M${M[a]} L${M[b]}`;
+  let ink = p.k === 'junction'
+    ? `<path d="${d(p.s, p.b1)}" stroke="#B4B4AE" stroke-width="2.4" stroke-dasharray="1 3.5" stroke-linecap="round" fill="none"/><path d="${d(p.s, p.b0)}" stroke="#222220" stroke-width="3.6" fill="none"/><circle cx="24" cy="15" r="3.2" fill="#FBFF81" stroke="#222220" stroke-width="1"/>`
+    : `<path d="${d(p.a, p.b)}" stroke="#222220" stroke-width="3.6" fill="none"/>`;
+  return `<svg width="${w}" height="${w * 31 / 48}" viewBox="0 0 48 31"><polygon points="6,15 24,24 24,28 6,19" fill="#DEDED9" stroke="#A8A8A2" stroke-width=".6"/><polygon points="24,24 42,15 42,19 24,28" fill="#EFEFEB" stroke="#A8A8A2" stroke-width=".6"/><polygon points="24,6 42,15 24,24 6,15" fill="#fff" stroke="#A8A8A2" stroke-width=".7"/>${ink}</svg>`;
+}
+const PART_PIC = { straight: { k: 'link', a: Wd, b: E }, curve: { k: 'link', a: Wd, b: S_ }, junction: { k: 'junction', s: Wd, b0: E, b1: S_, act: 0 } };
+let partsKey = '';
+function renderParts() {
+  const el = $('parts'); el.hidden = variant !== 'D'; if (variant !== 'D') return;
+  const k = ['straight', 'curve', 'junction'].map(partsLeft).join(); if (k === partsKey) return; partsKey = k;
+  el.innerHTML = `<h4>Parts</h4>` + ['straight', 'curve', 'junction'].map(t => `<div class="part ${partsLeft(t) ? '' : 'out'}" data-part="${t}" title="Drag onto the board">${partIcon(PART_PIC[t], 72)}<b>×${partsLeft(t)}<small>${t}</small></b></div>`).join('');
+}
+
+// ============================================================
 // Board renderer (projection from the locked art direction; motion prototype's pieces, planning only)
 // ============================================================
 const cam = { yaw: 45, pitch: 40 }, YAW = [-45, 135], PITCH = [6, 90];
 const VB = { w: 590, h: 600 }, view = { k: 1, cx: 350, cy: 340 };
 let lastProj = null, hoverKey = null;
 function ghostPiece() {
+  if (variant === 'D' && D.dragging) return hoverKey && !cellAt(hoverKey) ? { key: hoverKey, p: bestFit(hoverKey, D.dragging), ok: partsLeft(D.dragging) > 0 } : null;
   if (!hoverKey || drag?.moved || stroke) return null;
   if (variant === 'A' && A.tool && A.tool !== 'erase' && !LEVEL[hoverKey]) return { key: hoverKey, p: A.hand[A.tool], ok: left(A.hand[A.tool].k) > 0 || BUILD[hoverKey]?.k === A.hand[A.tool].k };
   if (variant === 'C' && !cellAt(hoverKey)) { const f = fits(hoverKey).find(p => left(p.k) > 0); return f ? { key: hoverKey, p: f, ok: true } : null; }
@@ -551,8 +613,8 @@ function draw() {
 // ============================================================
 // Chrome: tray, chips, hints, state panel, variant switcher
 // ============================================================
-const VARIANTS = { A: 'Tray and stamp', B: 'Draw the route', C: 'Click to fit' };
-let variant = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[variant]) variant = 'A';
+const VARIANTS = { A: 'Tray and stamp', B: 'Draw the route', C: 'Click to fit', D: 'Parts list' };
+let variant = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[variant]) variant = 'D';
 function setVariant(v) { variant = v; const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u); A.tool = null; sel = null; stroke = null; note('variant → ' + v); renderBar(); }
 $('pvPrev').onclick = () => { const k = Object.keys(VARIANTS); setVariant(k[(k.indexOf(variant) + k.length - 1) % k.length]); };
 $('pvNext').onclick = () => { const k = Object.keys(VARIANTS); setVariant(k[(k.indexOf(variant) + 1) % k.length]); };
@@ -566,6 +628,7 @@ function renderBar() {
     h = `<div class="tray">${t('link', 'Straight', miniLink(H.link.a, H.link.b), null, '1')}${t('curve', 'Curve', miniLink(H.curve.a, H.curve.b), null, '2')}<span class="mono" style="color:#71717A;font-size:11.5px">${left('link')} links left</span><span class="sep"></span>${t('junction', 'Junction', miniLink(0, 0, H.junction), left('junction'), '3')}<span class="sep"></span>${t('erase', 'Erase', '⌫', null, 'E')}</div>`;
   }
   if (variant === 'B') h = `<span style="color:#52525B">Drag from a <b style="background:#FBFF81;border:1px solid #222;border-radius:50%;display:inline-block;width:10px;height:10px;vertical-align:-1px"></b> open end to lay links.</span>`;
+  if (variant === 'D') h = `<span style="color:#52525B">Drag parts from the list onto the board. Each part turns to fit its neighbours when you drop it.</span>`;
   if (variant === 'C') h = `<span style="color:#52525B">Click an empty tile: the piece that fits its neighbours appears. Click a piece to change it.</span>`;
   h += `<span class="grow"></span><button id="bUndo" title="Ctrl/Cmd+Z">↶ Undo</button><button id="bRedo" title="Shift+Ctrl/Cmd+Z">↷</button><button id="bReset">Reset</button>`;
   $('bbar').innerHTML = h; $('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo; $('bReset').onclick = doReset;
@@ -573,17 +636,19 @@ function renderBar() {
   const HINT = {
     A: 'Pick a piece <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, rotate it in hand <kbd>R</kbd>, change junction shape <kbd>T</kbd>, click tiles to stamp. <kbd>E</kbd> erase, <kbd>Esc</kbd> put down. No tool: click a piece to rotate it. Drag pans.',
     B: 'Drag out of an open end; back up to un-lay. Start on a link\'s middle to fork, finish into a link to merge. Click a piece to remove it, <kbd>Alt</kbd>-drag to erase. Drag on empty board pans.',
+    D: 'Drag a part from the list onto an empty tile. Click a placed part to rotate it, right-click to remove it (it goes back to the list). Drag on the board pans.',
     C: 'Click empty tile to fit a piece. Then <kbd>R</kbd> rotate, <kbd>Tab</kbd> next fit, <kbd>J</kbd> link/junction, <kbd>T</kbd> shape, <kbd>F</kbd> start branch, <kbd>Del</kbd> remove, <kbd>Esc</kbd> deselect. Drag pans.',
   };
   $('hint').innerHTML = HINT[variant] + ' Click a pivot to set the starting branch. Shift/right-drag orbits, scroll zooms.';
-  $('pvLabel').innerHTML = `${variant} <small>(${VARIANTS[variant]})</small> <small>· ${Object.keys(VARIANTS).indexOf(variant) + 1}/3</small>`;
-  renderState();
+  $('pvLabel').innerHTML = `${variant} <small>(${VARIANTS[variant]})</small> <small>· ${Object.keys(VARIANTS).indexOf(variant) + 1}/${Object.keys(VARIANTS).length}</small>`;
+  partsKey = ''; renderParts(); renderState();
 }
 let stateKey = '';
 function renderState() {
-  $('cLinks').textContent = `links ${count('link')}/${ALLOW.link}`; $('cJuncs').textContent = `junctions ${count('junction')}/${ALLOW.junction}`;
-  $('cLinks').classList.toggle('over', left('link') === 0); $('cJuncs').classList.toggle('over', left('junction') === 0);
-  const mode = variant === 'A' ? (A.tool ? `tool: ${A.tool}${A.tool !== 'erase' ? ' (' + describe(A.hand[A.tool]) + ')' : ''}` : 'no tool') : variant === 'B' ? (stroke ? (stroke.erase ? 'erasing' : 'drawing') : 'idle') : (sel ? 'selected ' + sel : 'nothing selected');
+  if (variant === 'D') { $('cLinks').textContent = `straight ${PARTS.straight - partsLeft('straight')}/${PARTS.straight} curve ${PARTS.curve - partsLeft('curve')}/${PARTS.curve}`; $('cJuncs').textContent = `junctions ${PARTS.junction - partsLeft('junction')}/${PARTS.junction}`; $('cLinks').classList.remove('over'); $('cJuncs').classList.toggle('over', partsLeft('junction') === 0); }
+  else { $('cLinks').textContent = `links ${count('link')}/${ALLOW.link}`; $('cJuncs').textContent = `junctions ${count('junction')}/${ALLOW.junction}`;
+  $('cLinks').classList.toggle('over', left('link') === 0); $('cJuncs').classList.toggle('over', left('junction') === 0); }
+  const mode = variant === 'D' ? (D.dragging ? 'dragging ' + D.dragging : 'idle') : variant === 'A' ? (A.tool ? `tool: ${A.tool}${A.tool !== 'erase' ? ' (' + describe(A.hand[A.tool]) + ')' : ''}` : 'no tool') : variant === 'B' ? (stroke ? (stroke.erase ? 'erasing' : 'drawing') : 'idle') : (sel ? 'selected ' + sel : 'nothing selected');
   const k = variant + mode + snap() + log.length + log[0] + undo.length + redo.length + hoverKey; if (k === stateKey) return; stateKey = k;
   $('state').innerHTML = `<h3>Prototype state</h3><div class="kv"><span>Variant</span><span>${variant} ${VARIANTS[variant]}</span><span>Mode</span><span>${esc(mode)}</span>
     <span>Hover</span><span class="mono">${hoverKey || '–'} ${hoverKey ? esc(describe(cellAt(hoverKey))) : ''}</span>
@@ -611,16 +676,20 @@ let drag = null;
 $('board').addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerdown', e => {
   if (e.target.closest('#nCompass')) { drag = { mode: 'compass', x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; e.preventDefault(); return; }
+  const part = e.target.closest('[data-part]');
+  if (part) { if (partsLeft(part.dataset.part) <= 0) { toast(`No ${part.dataset.part}s left. Right-click a placed one to free it.`, true); return; }
+    D.dragging = part.dataset.part; drag = { mode: 'part', x: e.clientX, y: e.clientY, moved: false }; const f = $('partFloat'); f.innerHTML = partIcon(PART_PIC[D.dragging], 64); f.hidden = false; f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px'; e.preventDefault(); return; }
   if (!e.target.closest('#board')) return;
   const j = e.target.closest('[data-j]')?.dataset.j, cell = j || cellUnder(e.clientX, e.clientY);
   const orbit = e.shiftKey || e.button === 2;
-  drag = { mode: orbit ? 'orbit' : 'pan', x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, cx: view.cx, cy: view.cy, j, cell, sc: 1 / $('board').getScreenCTM().a, moved: false, alt: e.altKey };
+  drag = { mode: orbit ? 'orbit' : 'pan', x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, cx: view.cx, cy: view.cy, j, cell, sc: 1 / $('board').getScreenCTM().a, moved: false, alt: e.altKey, right: e.button === 2 };
   if (!orbit && variant === 'B' && cell && e.button === 0) drag.maybeStroke = true;
   e.preventDefault();
 });
 document.addEventListener('pointermove', e => {
   hoverKey = e.target.closest?.('#board') ? cellUnder(e.clientX, e.clientY) : null;
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.mode === 'part') { drag.moved = true; const f = $('partFloat'); f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px'; f.style.opacity = hoverKey ? .35 : .85; return; }
   if (!drag.moved && Math.hypot(dx, dy) >= 5) { drag.moved = true;
     if (drag.maybeStroke && bStart(drag.cell, { altKey: drag.alt })) drag.mode = 'stroke'; }
   if (!drag.moved) return;
@@ -634,11 +703,13 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', e => {
   if (!drag) return; const d = drag; drag = null;
   if (d.mode === 'stroke') return bFinish();
+  if (d.mode === 'part') { const t = D.dragging; D.dragging = null; $('partFloat').hidden = true; const k = e.target.closest?.('#board') ? cellUnder(e.clientX, e.clientY) : null; if (k) dDrop(k, t); else if (d.moved) note('drop off the board: cancelled'); return; }
+  if (variant === 'D' && d.right && !d.moved) { if (d.cell) dRemove(d.cell); return; }
   if (d.mode === 'compass') { if (!d.moved) flyTo({ yaw: 45, pitch: 40, k: 1, cx: 350, cy: 340 }); return; }
   if (d.moved || d.mode === 'orbit') return;
   if (d.j) return flipJunction(d.j);                      // every variant: click a pivot to set the starting branch
   if (!d.cell) { sel = null; return; }
-  if (variant === 'A') aClick(d.cell); else if (variant === 'B') bClick(d.cell); else cClick(d.cell);
+  if (variant === 'A') aClick(d.cell); else if (variant === 'B') bClick(d.cell); else if (variant === 'D') dClick(d.cell); else cClick(d.cell);
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea, [contenteditable]')) return;
@@ -658,7 +729,7 @@ $('side').innerHTML = `<div class="proj"><img src="https://langfuse.com/brand-as
   LV.map((n, i) => `<a class="${i === 2 ? 'on' : ''}"><span class="mono" style="color:#A1A1AA;width:16px">${i + 1}</span>${n}${i < 2 ? '<span class="done">★★☆</span>' : ''}</a>`).join('') +
   `<div class="grp">Observability</div><a>${icon('trace', '#52525B')} Traces</a><a>${icon('score', '#52525B')} Scores</a>`;
 renderBar();
-(function frame() { if (tween) tween(); draw(); renderPop(); renderState(); requestAnimationFrame(frame); })();
+(function frame() { if (tween) tween(); draw(); renderPop(); renderState(); renderParts(); requestAnimationFrame(frame); })();
 </script>
 </body>
 </html>
