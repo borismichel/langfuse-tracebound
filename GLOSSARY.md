@@ -47,16 +47,16 @@ A piece with one stem and two branches that alternates which branch it sends req
 _Avoid_: Switch, router, splitter
 
 **Locked piece**:
-A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed.
+A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed. Shown by a black border around its tile, with no label.
 _Avoid_: Fixed piece, legacy piece
 
 **Collision**:
 Two requests on the same tile in the same tick. A failure, and a rule of the board rather than of the gateway.
 _Avoid_: Rate limit, conflict
 
-**Redactor**:
-A guardrail that masks personal data in a request, clearing its PII marker.
-_Avoid_: Masker, PII filter, sanitiser
+**Mask**:
+A guardrail that masks personal data in a request, clearing its PII marker. It pairs with the Block, and its trace row is named `mask`.
+_Avoid_: Redactor, masker, PII filter, sanitiser
 
 **Block**:
 A guardrail that blocks requests. The only correct destination for a malicious request.
@@ -113,6 +113,10 @@ _Avoid_: Simulation, attempt, round
 **Tick**:
 One step of a run, in which every request moves one tile.
 _Avoid_: Turn, frame, step
+
+**Failure category**:
+The kind of failure, named on the failure card: Safety (PII leak, jailbreak, false positive), Quality (eval failed), Cost (over budget), Provider (outage) or Board rule (collision, dead end, timeout). Board rules are game rules with no real gateway counterpart.
+_Avoid_: Error type, failure class
 
 **Trace**:
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
