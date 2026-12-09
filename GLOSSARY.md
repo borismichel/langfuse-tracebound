@@ -102,6 +102,10 @@ _Avoid_: Check, grade, test
 The phase before a run, in which the player reads the incoming requests and builds the board. Nothing moves.
 _Avoid_: Setup, build mode, edit mode
 
+**Piece list**:
+The card beside the board during planning that shows each shape the player can place (straight, curve, junction) with how many are left, like the parts list in a LEGO instruction. The player drags pieces from it onto the board. Player-facing text heads it "Pieces".
+_Avoid_: Tray, palette, inventory, toolbox
+
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
