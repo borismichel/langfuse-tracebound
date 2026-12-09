@@ -106,6 +106,10 @@ _Avoid_: Setup, build mode, edit mode
 The card beside the board during planning that shows each shape the player can place (straight, curve, junction) with how many are left, like the parts list in a LEGO instruction. The player drags pieces from it onto the board. Player-facing text heads it "Pieces".
 _Avoid_: Tray, palette, inventory, toolbox
 
+**Briefing deck**:
+The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.
+_Avoid_: Tutorial, onboarding, intro screen, coach marks
+
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
