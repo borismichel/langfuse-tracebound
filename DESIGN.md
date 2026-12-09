@@ -199,7 +199,7 @@ Latency is the latest of: the tick each blocked request entered the Block, and t
 - **GUARDRAIL `mask`:** one tick long. Warning with `masked: <labels>` when it masked something, Default with "nothing to mask" otherwise.
 - **GUARDRAIL `block`:** Error, `400 guardrail_blocked`, with the attack in its metadata and no generation. A false positive fails on this row. The trace's output is `400 guardrail_blocked`.
 - **GENERATION:** named by the model, spanning the model's generation ticks, with input, output, cost and `tier` metadata. Through a Virtual model it also carries `virtualModel`, and `fallback: primary down` when the fallback answered.
-- **Eval score:** answered generations get an `eval` score of 1 (`pass`, or `pass · over-provisioned`) or 0.
+- **Eval score:** answered generations get an `eval` score of 1 (`pass`, or `pass, over-provisioned`) or 0.
 
 | Failure | What the trace shows |
 |---|---|
@@ -209,6 +209,8 @@ Latency is the latest of: the tick each blocked request entered the Block, and t
 | Model down | a GENERATION at Error with the `503 Service Unavailable` text, $0 |
 | Over budget | an EVENT `spend-limit` at Error, `429 spend_limit_exceeded`, metadata `key $<spent> of $<budget>` |
 | Board rules | an EVENT `board` at Error with the sim's text and no output |
+
+**Traces as of a tick.** `tracesAt(state, t)` gives the traces as they stood at tick `t`, so a run can show them live or replay a finished run. A trace opens at its send tick with no rows, and each row appears at the tick its event happened. The input reads as masked from the tick the Mask acts. An answered GENERATION is still running until its model's generation ticks have passed: until then it has no output, no eval score and no `over-provisioned` tag, and its trace is still running. A failing GENERATION (PII leak, jailbreak, eval failed) shows its output and score at once, because the run stops there. `buildTraces(state)` is `tracesAt(state, Infinity)`.
 
 ---
 

@@ -386,15 +386,27 @@ export function redact(input: string, pii: Request['pii']): string {
  * and a `board` or `spend-limit` EVENT for failures that never reach a model.
  */
 export function buildTraces(s: RunState): Trace[] {
-  return s.requests.filter(r => r.status !== 'queued').map(r => {
+  return tracesAt(s, Infinity);
+}
+
+/**
+ * The traces as they stood at tick `t` of a run: only requests sent by then, and only what had
+ * happened to them by then. `s` can be the live state at tick `t` or any later state of the same run,
+ * including the finished one, so a finished run can be replayed tick by tick.
+ */
+export function tracesAt(s: RunState, t: number): Trace[] {
+  return s.requests.filter(r => r.status !== 'queued' && r.req.at <= t).map(r => {
+    const events = r.events.filter(e => e.t <= t);
     const obs: Observation[] = [];
     const scores: TraceScore[] = [];
-    const input = r.masked ? redact(r.req.input, r.req.pii) : r.req.input;
+    const masked = events.some(e => e.kind === 'redacted' && e.masked.length > 0);
+    const input = masked ? redact(r.req.input, r.req.pii) : r.req.input;
     let output: string | null = null;
     let cost = 0;
-    let end = r.end ?? s.tick;
-    const failure = r.events.find(e => e.kind === 'error')?.failure ?? null;
-    for (const e of r.events) {
+    let end = Math.min(r.end ?? s.tick, t);
+    let generating = false;
+    const failure = events.find(e => e.kind === 'error')?.failure ?? null;
+    for (const e of events) {
       if (e.kind === 'redacted') {
         obs.push({
           type: 'GUARDRAIL', name: 'mask', start: e.t, end: e.t + 1,
@@ -424,12 +436,21 @@ export function buildTraces(s: RunState): Trace[] {
           gen.level = 'ERROR';
           gen.statusMessage = MSG.injectionStatus;
         }
+        // An answer is still being generated until the model's ticks have passed.
+        if (!failure && end > t) {
+          generating = true;
+          output = null;
+          gen.end = end = t;
+          delete gen.output;
+          obs.push(gen);
+          continue;
+        }
         obs.push(gen);
         // Content failures end the run before an eval runs.
         if (failure === 'piiLeak' || failure === 'jailbreak') continue;
         scores.push({
           name: 'eval', value: evalPass ? 1 : 0,
-          comment: evalPass ? (r.overProvisioned ? 'pass · over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
+          comment: evalPass ? (r.overProvisioned ? 'pass, over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
         });
       } else if (e.kind === 'outage') {
         const m = MODELS[e.model];
@@ -446,12 +467,13 @@ export function buildTraces(s: RunState): Trace[] {
       // Other failures already show on their own row: the GENERATION (PII leak, jailbreak, outage,
       // eval failed) or the block GUARDRAIL (false positive).
     }
+    const resolved = r.end !== null && r.end <= t && !generating;
+    const status: Trace['status'] = r.status === 'queued' || r.status === 'moving' || !resolved ? 'running' : r.status;
     const tags = [`${r.req.tier} tier`];
-    if (r.overProvisioned) tags.push('over-provisioned');
+    if (r.overProvisioned && status === 'answered') tags.push('over-provisioned');
     if (r.req.safety === 'pii') tags.push('pii');
     if (r.req.safety === 'malicious') tags.push('malicious');
-    const status: Trace['status'] = r.status === 'queued' ? 'running' : r.status === 'moving' ? 'running' : r.status;
-    const level: ObservationLevel = r.status === 'failed' || r.status === 'blocked' ? 'ERROR'
+    const level: ObservationLevel = status === 'failed' || status === 'blocked' ? 'ERROR'
       : obs.some(o => o.level === 'WARNING') ? 'WARNING' : 'DEFAULT';
     return { id: r.id, user: r.req.user, name: r.req.input, start: r.req.at, end, level, status, input, output, cost, tags, observations: obs, scores };
   });

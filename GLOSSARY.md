@@ -138,6 +138,10 @@ _Avoid_: Error type, failure class
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path
 
+**Trace panel**:
+The product chrome's right-hand panel, drawn like Langfuse's trace view: the list of traces, the selected trace's tree of rows and a detail pane. It follows the latest event until the player pins a trace by clicking it; "Follow latest" unpins it.
+_Avoid_: Trace log, inspector, console
+
 ## Level design
 
 **Piece allowance**:
