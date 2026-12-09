@@ -8,7 +8,7 @@
     "h": 5
   },
   "maxTicks": 30,
-  "keyBudget": 15,
+  "keyBudget": 10,
   "pieces": {
     "straight": 13,
     "curve": 5,
@@ -182,6 +182,124 @@
             "x": 7,
             "y": 4,
             "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "both to Sock",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 0,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "NW"
           }
         ]
       }

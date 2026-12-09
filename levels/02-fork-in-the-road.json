@@ -1,14 +1,14 @@
 {
   "id": 2,
   "name": "Fork in the Road",
-  "intro": "One user, three requests, and only one way out. A <b>junction</b> sends each request down its current branch, then <b>switches</b>. <b>Slopus</b> can answer anything, but it's expensive, and the key has a <b>budget</b>.",
+  "intro": "One user, three requests, and only one way out. A <b>junction</b> sends each request down its current branch, then <b>switches</b>. <b>Slopus</b> can answer anything, but it's expensive, and the key has a <b>$8 budget</b>. Send everything to Slopus and it runs out.",
   "goal": "New: junctions, the key budget, over-provisioning.",
   "grid": {
     "w": 9,
     "h": 5
   },
   "maxTicks": 30,
-  "keyBudget": 7,
+  "keyBudget": 8,
   "pieces": {
     "straight": 9,
     "curve": 3,
@@ -108,6 +108,143 @@
               "S"
             ],
             "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "everything to Slopus",
+      "expect": "fail:overBudget",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "junction starts on Tuna",
+      "expect": "fail:evalFailed",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 5,
+            "y": 2,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 1
           },
           {
             "kind": "link",

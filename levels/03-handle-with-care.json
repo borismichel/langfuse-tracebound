@@ -203,5 +203,286 @@
         ]
       }
     }
+  ],
+  "pressure": [
+    {
+      "name": "no guardrails",
+      "expect": "fail:piiLeak",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "attack not blocked",
+      "expect": "fail:jailbreak",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 9,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 9,
+            "y": 4,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clean request blocked",
+      "expect": "fail:falsePositive",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "N"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 9,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 9,
+            "y": 4,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
   ]
 }
