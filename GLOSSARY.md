@@ -110,6 +110,10 @@ _Avoid_: Tray, palette, inventory, toolbox
 The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.
 _Avoid_: Tutorial, onboarding, intro screen, coach marks
 
+**Level select**:
+The list of all 10 levels on the title screen, each showing its best stars. Every level is open from the start, so a player can skip ahead or replay any level.
+_Avoid_: Level map, chapter list, unlocks
+
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
