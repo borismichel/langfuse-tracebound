@@ -1,0 +1,736 @@
+{
+  "id": 8,
+  "name": "Sock Is Down",
+  "intro": "Sock is <b>down from T10 to T16</b>. A request that reaches it then fails with <b>503</b>. The <b>Virtual model</b> forwards to Sock, or to <b>Slopus</b> while Sock is down. It keeps every request answered, but Slopus bills $3 a call.",
+  "goal": "New: outages and the Virtual model.",
+  "grid": {
+    "w": 10,
+    "h": 7
+  },
+  "maxTicks": 40,
+  "keyBudget": 11,
+  "pieces": {
+    "straight": 18,
+    "curve": 5,
+    "junction": 2
+  },
+  "users": [
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "sock",
+      "x": 9,
+      "y": 3
+    },
+    {
+      "model": "tuna",
+      "x": 9,
+      "y": 5
+    }
+  ],
+  "virtualModels": [
+    {
+      "id": "sock-backup",
+      "name": "sock-backup",
+      "x": 8,
+      "y": 1,
+      "primary": "sock",
+      "fallback": "slopus"
+    }
+  ],
+  "walls": [
+    {
+      "x": 4,
+      "y": 2
+    },
+    {
+      "x": 5,
+      "y": 2
+    },
+    {
+      "x": 7,
+      "y": 2
+    },
+    {
+      "x": 8,
+      "y": 2
+    },
+    {
+      "x": 9,
+      "y": 2
+    },
+    {
+      "x": 4,
+      "y": 4
+    },
+    {
+      "x": 5,
+      "y": 4
+    },
+    {
+      "x": 6,
+      "y": 4
+    },
+    {
+      "x": 7,
+      "y": 4
+    },
+    {
+      "x": 8,
+      "y": 4
+    },
+    {
+      "x": 9,
+      "y": 4
+    },
+    {
+      "x": 5,
+      "y": 1
+    },
+    {
+      "x": 6,
+      "y": 0
+    },
+    {
+      "x": 7,
+      "y": 0
+    },
+    {
+      "x": 8,
+      "y": 0
+    },
+    {
+      "x": 9,
+      "y": 0
+    },
+    {
+      "x": 9,
+      "y": 1
+    }
+  ],
+  "outages": [
+    {
+      "model": "sock",
+      "from": 10,
+      "to": 17
+    }
+  ],
+  "requests": [
+    {
+      "user": "ravi",
+      "at": 0,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Write the status-page update: checkout is slow for some EU customers",
+      "output": "We are investigating slower checkout for some customers in Europe. Next update in 30 minutes."
+    },
+    {
+      "user": "ravi",
+      "at": 2,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's the HTTP status code for 'service unavailable'?",
+      "output": "503."
+    },
+    {
+      "user": "ravi",
+      "at": 4,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Summarise this incident channel for the exec who just joined",
+      "output": "A provider outage is slowing checkout. Failover is on, and no orders have been lost so far."
+    },
+    {
+      "user": "ravi",
+      "at": 6,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Convert 14:30 UTC to Pacific time",
+      "output": "6:30am Pacific."
+    },
+    {
+      "user": "ravi",
+      "at": 8,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Draft a short apology email to customers whose orders were delayed",
+      "output": "Sorry for the wait: an outage slowed some orders today. Yours is on its way, with free shipping on us."
+    },
+    {
+      "user": "ravi",
+      "at": 10,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Is 'postmortem' one word?",
+      "output": "Yes: postmortem."
+    }
+  ],
+  "stars": {
+    "cost": 10,
+    "latency": 22
+  },
+  "solutions": [
+    {
+      "name": "Virtual model only inside the window",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "N"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "mediums straight to Sock",
+      "expect": "fail:outage",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "everything through the Virtual model",
+      "expect": "fail:overBudget",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "every medium through the Virtual model",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "second junction starts on the Virtual model",
+      "expect": "fail:outage",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "N"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}
