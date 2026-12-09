@@ -1,0 +1,827 @@
+{
+  "id": 5,
+  "name": "Merge Lane",
+  "intro": "Two users share one gateway, and the wall leaves a single way through. A junction <b>merges</b> lanes: a request that enters by a branch leaves by the stem and doesn't switch it. Two requests on the same tile at the same tick <b>collide</b>.",
+  "goal": "New: two users, merging junctions, collision timing.",
+  "grid": {
+    "w": 10,
+    "h": 7
+  },
+  "maxTicks": 40,
+  "keyBudget": 8,
+  "pieces": {
+    "straight": 17,
+    "curve": 8,
+    "junction": 2
+  },
+  "users": [
+    {
+      "id": "kai",
+      "name": "Kai",
+      "x": 0,
+      "y": 1,
+      "facing": "E"
+    },
+    {
+      "id": "mia",
+      "name": "Mia",
+      "x": 0,
+      "y": 4,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 9,
+      "y": 1
+    },
+    {
+      "model": "sock",
+      "x": 9,
+      "y": 5
+    }
+  ],
+  "walls": [
+    {
+      "x": 5,
+      "y": 0
+    },
+    {
+      "x": 5,
+      "y": 1
+    },
+    {
+      "x": 5,
+      "y": 2
+    },
+    {
+      "x": 5,
+      "y": 4
+    },
+    {
+      "x": 5,
+      "y": 5
+    },
+    {
+      "x": 5,
+      "y": 6
+    }
+  ],
+  "requests": [
+    {
+      "user": "kai",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's the plural of 'octopus'?",
+      "output": "Octopuses. 'Octopi' is common too."
+    },
+    {
+      "user": "mia",
+      "at": 1,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Write a SQL query for our top 10 customers by revenue last month",
+      "output": "SELECT customer_id, SUM(amount) AS revenue FROM orders WHERE … GROUP BY customer_id ORDER BY revenue DESC LIMIT 10;"
+    },
+    {
+      "user": "kai",
+      "at": 3,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Convert 72°F to Celsius",
+      "output": "About 22 °C."
+    },
+    {
+      "user": "mia",
+      "at": 4,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Explain this error and suggest a fix: TypeError: cannot read properties of undefined (reading 'map')",
+      "output": "items is undefined on the first render. Default it to an empty array before you map over it."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 19
+  },
+  "solutions": [
+    {
+      "name": "delay Kai's lane by two",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "E",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delay Mia's lane by two",
+      "earns": [
+        "cost"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "E",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "shortest lanes",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "E",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delay Mia's lane by two",
+      "expect": "miss-latency",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "E",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "everything to Sock",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "E",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}

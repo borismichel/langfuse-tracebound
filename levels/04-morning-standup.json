@@ -1,0 +1,615 @@
+{
+  "id": 4,
+  "name": "Morning Standup",
+  "intro": "Three models now. A junction can feed another junction: <b>chain</b> them, and set each one's starting branch so every request lands on a model that can answer it. Sending everything to <b>Slopus</b> works until the <b>$10</b> budget runs out.",
+  "goal": "New: chaining junctions across three models.",
+  "grid": {
+    "w": 10,
+    "h": 7
+  },
+  "maxTicks": 40,
+  "keyBudget": 10,
+  "pieces": {
+    "straight": 19,
+    "curve": 5,
+    "junction": 2
+  },
+  "users": [
+    {
+      "id": "lena",
+      "name": "Lena",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "sock",
+      "x": 9,
+      "y": 1
+    },
+    {
+      "model": "tuna",
+      "x": 9,
+      "y": 3
+    },
+    {
+      "model": "slopus",
+      "x": 9,
+      "y": 5
+    }
+  ],
+  "requests": [
+    {
+      "user": "lena",
+      "at": 0,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Summarise these five Slack threads into three standup bullets",
+      "output": "• Shipped the billing fix • Reviewing the SSO pull request • Blocked on staging access"
+    },
+    {
+      "user": "lena",
+      "at": 2,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Is 'standup' one word or two?",
+      "output": "One word as a noun (standup), two as a verb (stand up)."
+    },
+    {
+      "user": "lena",
+      "at": 4,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Turn my notes into a status update for the team: 'migration slipped, db locks, fix tmrw'",
+      "output": "Quick update: the migration slipped a day because of database locks. The fix lands tomorrow."
+    },
+    {
+      "user": "lena",
+      "at": 6,
+      "tier": "large",
+      "safety": "clean",
+      "input": "Plan the next sprint from these 23 tickets: dependencies, owners, risks and what to cut",
+      "output": "Here's a two-week plan in three tracks, with the risky dependency first and four tickets cut…"
+    }
+  ],
+  "stars": {
+    "cost": 8,
+    "latency": 20
+  },
+  "solutions": [
+    {
+      "name": "two chained junctions",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 5,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "everything to Slopus",
+      "expect": "fail:overBudget",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "everything to Sock",
+      "expect": "fail:evalFailed",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "one junction: Sock and Slopus",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first junction starts on the wrong branch",
+      "expect": "fail:evalFailed",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 5,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}

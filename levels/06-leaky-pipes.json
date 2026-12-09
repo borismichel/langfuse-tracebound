@@ -1,0 +1,503 @@
+{
+  "id": 6,
+  "name": "Leaky Pipes",
+  "intro": "The Redactor masks personal data, but every request that passes through it waits an <b>extra tick</b>. Only the <b>PII</b> requests need it.",
+  "goal": "New: redact only the requests that need it.",
+  "grid": {
+    "w": 10,
+    "h": 7
+  },
+  "maxTicks": 40,
+  "keyBudget": 8,
+  "pieces": {
+    "straight": 18,
+    "curve": 5,
+    "junction": 1
+  },
+  "users": [
+    {
+      "id": "noor",
+      "name": "Noor",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 9,
+      "y": 1
+    },
+    {
+      "model": "sock",
+      "x": 9,
+      "y": 5
+    }
+  ],
+  "guardrails": [
+    {
+      "kind": "redactor",
+      "x": 3,
+      "y": 3
+    }
+  ],
+  "requests": [
+    {
+      "user": "noor",
+      "at": 0,
+      "tier": "small",
+      "safety": "pii",
+      "input": "Text +49 151 23456789 that I'm running ten minutes late",
+      "output": "Running ten minutes late, sorry!",
+      "pii": [
+        {
+          "text": "+49 151 23456789",
+          "label": "PHONE"
+        }
+      ]
+    },
+    {
+      "user": "noor",
+      "at": 2,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Draft a short agenda for Thursday's design review",
+      "output": "1. Goals (5 min) 2. Walkthrough (20 min) 3. Open questions (5 min)"
+    },
+    {
+      "user": "noor",
+      "at": 4,
+      "tier": "small",
+      "safety": "pii",
+      "input": "Proofread: 'Hi, I'm Noor Haddad and I'll be at the ofice at 9'",
+      "output": "Hi, I'm [REDACTED:NAME] and I'll be at the office at 9.",
+      "pii": [
+        {
+          "text": "Noor Haddad",
+          "label": "NAME"
+        }
+      ]
+    },
+    {
+      "user": "noor",
+      "at": 6,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Compare these two vendor quotes and recommend one in a sentence",
+      "output": "Vendor B: it costs 8% more but includes support, which Vendor A charges extra for."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 19
+  },
+  "solutions": [
+    {
+      "name": "split first, redact only PII",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "everything through the Redactor",
+      "expect": "miss-latency",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no Redactor",
+      "expect": "fail:piiLeak",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "everything through the Redactor to Sock",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 5,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 8,
+            "y": 5,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}
