@@ -1,0 +1,78 @@
+// The Langfuse product chrome a level opens in, during planning, from the built file.
+import type { Page } from '@playwright/test';
+import { test, expect } from './built.ts';
+
+const open = (page: Page, name: string) =>
+  page.getByRole('list', { name: 'Level select' }).getByRole('button', { name }).click();
+
+test('level 8 shows its outage window on a yellow chip', async ({ page }) => {
+  await open(page, 'Sock Is Down');
+  await expect(page.getByTestId('outage-chip')).toHaveText('Sock down t10–t16');
+});
+
+test('a level opens in planning with its requests in send order, all dimmed', async ({ page }) => {
+  await open(page, 'Hello, Gateway');
+  const requests = page.getByRole('region', { name: 'Incoming requests' }).getByRole('listitem');
+  await expect(requests).toHaveCount(2);
+  await expect(requests.nth(0)).toContainText('#1');
+  await expect(requests.nth(0)).toContainText('Priya');
+  await expect(requests.nth(0)).toContainText('t0');
+  await expect(requests.nth(0).getByTestId('needed-model')).toHaveText('Sock');
+  await expect(requests.nth(1)).toContainText('Max');
+  await expect(requests.nth(1)).toContainText('t1');
+  await expect(requests.nth(1).getByTestId('needed-model')).toHaveText('Tuna');
+  for (const r of await requests.all()) await expect(r).toHaveCSS('opacity', '0.55');
+});
+
+test('the top bar shows tick, budget and resolved count', async ({ page }) => {
+  await open(page, 'Hello, Gateway');
+  await expect(page.getByTestId('tick-chip')).toHaveText('Tick t0');
+  await expect(page.getByTestId('budget-chip')).toHaveText('Budget $0 of $10');
+  await expect(page.getByTestId('resolved-chip')).toHaveText('Resolved 0 of 2');
+  await expect(page.getByRole('button', { name: 'How to play' })).toBeVisible();
+  await expect(page.getByTestId('outage-chip')).toHaveCount(0);
+});
+
+test('requests carry their safety markers', async ({ page }) => {
+  await open(page, 'Handle with Care');
+  const markers = page.getByRole('region', { name: 'Incoming requests' }).getByTestId('safety-marker');
+  await expect(markers).toHaveText(['🔒 PII', '⚠ Attack']);
+});
+
+test('the campaign sidebar lists all 10 levels and switches between them', async ({ page }) => {
+  await open(page, 'Hello, Gateway');
+  const sidebar = page.getByRole('complementary', { name: 'Campaign' });
+  await expect(sidebar.getByRole('listitem')).toHaveCount(10);
+  await sidebar.getByRole('button', { name: /Black Friday/ }).click();
+  await expect(page.getByRole('heading', { name: 'Black Friday' })).toBeVisible();
+  await expect(page.getByTestId('outage-chip')).toHaveText('Sock down t26–t28');
+  await expect(page.getByRole('region', { name: 'Incoming requests' }).getByRole('listitem')).toHaveCount(9);
+});
+
+test('the shell leaves a slot for the board and a panel for traces', async ({ page }) => {
+  await open(page, 'Hello, Gateway');
+  await expect(page.getByTestId('board-slot')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Traces' })).toBeVisible();
+});
+
+test('shell copy follows the Langfuse palette rules', async ({ page }) => {
+  await open(page, 'Sock Is Down');
+  const text = await page.locator('body').innerText();
+  expect(text).not.toContain('·');
+  const shouting = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
+  expect(shouting).toBe(0);
+  for (const id of ['tick-chip', 'budget-chip', 'resolved-chip']) {
+    for (const n of await page.getByTestId(id).locator('.mono').all()) await expect(n).toHaveCSS('font-family', /IBM Plex Mono/);
+  }
+});
+
+test('the level select shows best stars kept from an earlier session', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('tracebound.progress',
+    JSON.stringify({ version: 1, levels: { 1: { stars: 3, bestMs: 61000, deckSeen: true }, 2: { stars: 1, bestMs: 90000 } } })));
+  await page.reload();
+  const levels = page.getByRole('list', { name: 'Level select' }).getByRole('button');
+  await expect(levels.nth(0).getByTestId('best-stars')).toHaveText('★★★');
+  await expect(levels.nth(1).getByTestId('best-stars')).toHaveText('★☆☆');
+  await expect(levels.nth(2).getByTestId('best-stars')).toHaveText('☆☆☆');
+});

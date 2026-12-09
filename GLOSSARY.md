@@ -114,6 +114,10 @@ _Avoid_: Tutorial, onboarding, intro screen, coach marks
 The list of all 10 levels on the title screen, each showing its best stars. Every level is open from the start, so a player can skip ahead or replay any level.
 _Avoid_: Level map, chapter list, unlocks
 
+**Progress**:
+What the game remembers about the player's play, kept only on their machine: each level's best stars, best time and whether its briefing deck has been seen.
+_Avoid_: Save, save game, profile, stats
+
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
