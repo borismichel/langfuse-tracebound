@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tracebound teaching in play (throwaway prototype)</title>
+<!-- THROWAWAY PROTOTYPE for "How does the game teach its rules in play?" (wayfinder ticket #20).
+     Three teaching variants, ?variant=A|B|C, on levels 1 and 8 (?level=1|8). Branch prototype/teaching, never merged.
+     Built by prototype/teaching/build.mjs, which inlines the real src/sim and the level JSON.
+     The board is a flat top-down stand-in for the paper-model board: the question is the teaching layer, not the art. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { -webkit-font-smoothing: antialiased; background: #fff; color: #27272A; font: 400 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  svg text { user-select: none; }
+  b { font-weight: 600; }
+  .app { height: calc(100vh - 54px); display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-bottom: 1px solid #E4E4E7; font-size: 13px; }
+  .crumb { color: #71717A; } .crumb b { color: #18181B; font-weight: 500; } .grow { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #E4E4E7; border-radius: 6px; padding: 2px 7px; font-size: 12px; color: #52525B; background: #fff; white-space: nowrap; }
+  .chip.warn { background: #FEF9C3; border-color: #EAB308; color: #713F12; }
+  .chip.over { background: #FFE2E2; border-color: #DC2626; color: #9F0712; }
+  .btn { border: 1px solid #E4E4E7; background: #fff; border-radius: 6px; padding: 5px 11px; font: 500 13px "IBM Plex Sans", sans-serif; color: #18181B; cursor: pointer; }
+  .btn:hover { background: #F4F4F5; } .btn.pri { background: #18181B; color: #fff; border-color: #18181B; } .btn.pri:hover { background: #3F3F46; }
+  .btn.ghost { border-color: transparent; }
+  .split { flex: 1; display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; min-height: 0; }
+  .queue { border-right: 1px solid #E4E4E7; padding: 12px 14px; overflow: auto; }
+  h3 { font: 500 13px "IBM Plex Sans", sans-serif; margin: 0 0 6px; color: #18181B; }
+  .sub { font-size: 12px; color: #71717A; margin: 0 0 10px; }
+  .q { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #F4F4F5; font-size: 12.5px; }
+  .q .tk { font: 11px "IBM Plex Mono", monospace; color: #71717A; width: 30px; flex: none; padding-top: 2px; }
+  .q .tx { flex: 1; } .q .meta { font-size: 11px; color: #71717A; margin-top: 2px; display: flex; gap: 5px; align-items: center; }
+  .q.done { opacity: .45; } .q.fail .tx { color: #9F0712; }
+  .tier { display: inline-flex; align-items: center; gap: 4px; border-radius: 5px; padding: 0 6px; color: #fff; font-size: 11px; }
+  .mid { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid #E4E4E7; background: #F6F6F3; position: relative; }
+  .goal { background: #fff; border-bottom: 1px solid #E4E4E7; padding: 8px 14px; font-size: 12.5px; color: #3F3F46; }
+  .goal .new { font-weight: 600; color: #18181B; }
+  #board { flex: 1; min-height: 0; width: 100%; }
+  .parts { position: absolute; left: 14px; top: 14px; background: #fff; border: 1px solid #E4E4E7; border-radius: 10px; padding: 10px 14px 8px; box-shadow: 0 2px 10px rgba(0,0,0,.06); z-index: 4; user-select: none; }
+  .goal + .boardwrap .parts { top: 14px; }
+  .parts h4 { margin: 0 0 4px; font: 500 11.5px "IBM Plex Sans", sans-serif; color: #71717A; }
+  .part { display: flex; align-items: center; gap: 4px; padding: 2px 4px; margin: 0 -4px; border-radius: 8px; cursor: grab; touch-action: none; }
+  .part:hover { background: #F4F4F5; }
+  .part b { font: 600 22px "IBM Plex Mono", monospace; color: #18181B; min-width: 38px; }
+  .part.out { opacity: .35; cursor: not-allowed; }
+  .part small { display: block; font-size: 11.5px; color: #71717A; margin-top: -3px; }
+  .legend { margin-top: 6px; border-top: 1px solid #F4F4F5; padding-top: 6px; font-size: 11px; color: #52525B; display: grid; grid-template-columns: auto 1fr; gap: 2px 6px; align-items: center; }
+  .partFloat { position: fixed; pointer-events: none; z-index: 60; opacity: .85; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
+  .boardwrap { position: relative; flex: 1; display: flex; min-height: 0; }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #fff; border: 1px solid #E4E4E7; border-radius: 10px; padding: 8px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.12); font-size: 13px; z-index: 6; pointer-events: none; }
+  .toast.bad { border-color: #DC2626; background: #FEF2F2; color: #9F0712; }
+  .card { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(520px, 92%); background: #fff; border: 1px solid #E4E4E7; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 12px 14px; z-index: 7; }
+  .card.fail { border-left: 4px solid #DC2626; }
+  .card .badge { font-size: 11px; border-radius: 4px; padding: 1px 6px; background: #FFE2E2; color: #9F0712; margin-right: 6px; }
+  .card .badge.board { background: #fff; border: 1px dashed #A1A1AA; color: #52525B; }
+  .card .ttl { font-weight: 600; font-size: 14px; }
+  .card .lesson { margin-top: 6px; font-size: 12.5px; color: #3F3F46; }
+  .stars { font-size: 24px; color: #E0A800; letter-spacing: 2px; } .stars i { color: #D4D4D8; font-style: normal; }
+  /* timeline (variant C) */
+  .tl { background: #fff; border-top: 1px solid #E4E4E7; padding: 8px 14px 10px; font-size: 11px; color: #52525B; }
+  .tl .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .tl input[type=range] { flex: 1; accent-color: #18181B; }
+  .tl svg { width: 100%; display: block; }
+  /* state panel */
+  .state { padding: 12px 14px; font-size: 12.5px; overflow: auto; }
+  .state .kv { display: grid; grid-template-columns: 104px 1fr; gap: 3px 8px; margin-bottom: 12px; }
+  .state .kv span:nth-child(odd) { color: #71717A; }
+  .state .log { font: 11.5px/1.6 "IBM Plex Mono", monospace; color: #3F3F46; border-top: 1px solid #E4E4E7; padding-top: 8px; }
+  .state .note { font-size: 12px; color: #52525B; background: #FAFAFA; border: 1px solid #E4E4E7; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+  .clock { font: 500 12px "IBM Plex Mono", monospace; }
+  .clock.late { color: #B91C1C; }
+  /* variant A: briefing */
+  .modalBg { position: fixed; inset: 0; background: rgba(24,24,27,.38); display: grid; place-items: center; z-index: 40; }
+  .brief { width: 520px; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+  .brief .art { background: #F6F6F3; height: 210px; display: grid; place-items: center; border-bottom: 1px solid #E4E4E7; }
+  .brief .txt { padding: 16px 20px 6px; } .brief h2 { margin: 0 0 6px; font-size: 18px; } .brief p { margin: 0 0 8px; color: #3F3F46; }
+  .brief .ft { display: flex; align-items: center; gap: 8px; padding: 10px 20px 16px; }
+  .dots { display: flex; gap: 5px; } .dots i { width: 7px; height: 7px; border-radius: 50%; background: #D4D4D8; } .dots i.on { background: #18181B; }
+  /* variant B: coach marks */
+  .spot { position: fixed; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(24,24,27,.38); pointer-events: none; z-index: 30; transition: all .25s; }
+  .ring { position: fixed; border: 2px solid #9BA10F; border-radius: 10px; pointer-events: none; z-index: 31; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(155,161,15,.25); } }
+  .coach { position: fixed; z-index: 32; width: 270px; background: #18181B; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .coach .k { font-size: 11px; color: #A1A1AA; margin-bottom: 3px; }
+  .coach .row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .coach button { border: 0; border-radius: 6px; padding: 4px 10px; font: 500 12px "IBM Plex Sans", sans-serif; cursor: pointer; background: #fff; color: #18181B; }
+  .coach button.sk { background: transparent; color: #A1A1AA; }
+  kbd { font: 10.5px "IBM Plex Mono", monospace; border: 1px solid #D4D4D8; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: #52525B; background: #fff; }
+  .proto-bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; background: #4C1D95; color: #fff; border-radius: 999px; padding: 5px; box-shadow: 0 6px 24px rgba(76,29,149,.45); font: 500 13px "IBM Plex Sans", sans-serif; z-index: 50; }
+  .proto-bar button { border: 0; background: rgba(255,255,255,.14); color: #fff; min-width: 30px; height: 30px; border-radius: 999px; cursor: pointer; font: 500 13px "IBM Plex Sans", sans-serif; padding: 0 10px; }
+  .proto-bar button:hover { background: rgba(255,255,255,.28); } .proto-bar button.on { background: #fff; color: #4C1D95; }
+  .proto-bar span { padding: 0 10px; min-width: 260px; text-align: center; }
+  .proto-bar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.3); margin: 0 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="crumb">Campaign / <b id="lvName"></b></span><span class="grow"></span>
+    <span class="clock" id="clock" title="Prototype only: time on this level against its par time"></span>
+    <span id="chips" style="display:flex;gap:6px"></span>
+    <button class="btn ghost" id="helpBtn"></button>
+    <span class="chip" id="phase">Planning</span>
+    <button class="btn" id="resetBtn">Reset</button>
+    <button class="btn pri" id="runBtn">Run</button>
+  </div>
+  <div class="split">
+    <div class="queue" id="queuePane"><h3>Incoming requests</h3><p class="sub" id="qsub"></p><div id="queue"></div></div>
+    <div class="mid">
+      <div class="goal" id="goal" hidden></div>
+      <div class="boardwrap">
+        <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="parts" id="parts"></div>
+        <div id="toast"></div><div id="card"></div>
+      </div>
+      <div class="tl" id="tl" hidden></div>
+    </div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+<div id="overlay"></div>
+<div class="partFloat" id="partFloat" hidden></div>
+<div class="proto-bar"><button id="pvPrev" title="Previous variant (←)">‹</button><span id="pvLabel"></span><button id="pvNext" title="Next variant (→)">›</button><span class="sep"></span><button data-lv="1">Level 1</button><button data-lv="8">Level 8</button></div>
+<script>const SIM = (() => {
+// The parody model catalogue. Fixed for the whole campaign; levels only place models.
+                                                    
+
+                            
+              
+               
+             
+                                                               
+               
+                                                                   
+                   
+ 
+
+const MODELS                             = {
+  tuna: { id: 'tuna', name: 'Tuna', tier: 'small', cost: 1, genTicks: 1 },
+  sock: { id: 'sock', name: 'Sock', tier: 'medium', cost: 2, genTicks: 2 },
+  slopus: { id: 'slopus', name: 'Slopus', tier: 'large', cost: 3, genTicks: 3 },
+};
+
+const TIER_RANK                       = { small: 1, medium: 2, large: 3 };
+
+// Failure and outcome text. Real HTTP codes appear only where the real gateway would return them
+// (400 guardrail_blocked, 429 spend_limit_exceeded, 503). Game-only failures carry no code.
+                                             
+
+                         
+             
+                
+                   
+               
+             
+                
+                
+            
+               
+              
+
+const FAILURE_KINDS                         = [
+  'deadEnd', 'misaligned', 'falsePositive', 'jailbreak', 'piiLeak',
+  'evalFailed', 'overBudget', 'outage', 'collision', 'timeout',
+];
+
+const MSG = {
+  deadEnd: 'Dead end. The request ran off the end of the links.',
+  misaligned: "Dead end. That piece doesn't connect from this side.",
+  falsePositive: 'User churned. Reason: "the bot hates me". A safe request was blocked.',
+  jailbreak: (m           ) => `Jailbreak! A malicious request reached ${m.name}, which is now writing a haiku about your API keys.`,
+  piiLeak: (m           ) => `PII leak! Unredacted personal data reached ${m.name}. Compliance has scheduled a "quick sync".`,
+  evalFailed: (m           ) => `Eval failed: ${m.name} was out of its depth.`,
+  overBudget: (cap        ) => `429 spend_limit_exceeded. This request would take the key past its $${cap} budget.`,
+  outage: (m           ) => `503 Service Unavailable. ${m.name} is down.`,
+  collision: 'Two requests tried to share a tile.',
+  timeout: 'Still thinking… The level ran out of time.',
+  blocked: '400 guardrail_blocked',
+}         ;
+
+// The reference sim: pure, deterministic, no DOM. The game and the level checks run this same code.
+// Where this file and the docs disagree, this file wins and the docs are fixed.
+                                                                                                
+
+
+// ── Geometry ────────────────────────────────────────────────────────────────
+                                 // N E S W
+const DX = [0, 1, 0, -1];
+const DY = [-1, 0, 1, 0];
+const SIDE_DIR                    = { N: 0, E: 1, S: 2, W: 3 };
+const opp = (d     )      => ((d + 2) % 4)       ;
+const tileKey = (x        , y        )         => `${x},${y}`;
+const STRAIGHTS = new Set(['NS', 'EW']);
+
+/** The kind of link a piece counts against in the piece budget. */
+function budgetKind(p       )                                    {
+  return p.kind === 'junction' ? 'junction' : STRAIGHTS.has(p.sides) ? 'straight' : 'curve';
+}
+
+// ── Board ───────────────────────────────────────────────────────────────────
+                  
+                                
+                                     
+                                         
+                        
+                     
+                    
+                                                                         
+                                                                                                           
+
+function pieceCell(p       , locked                          )       {
+  if (p.kind === 'link') {
+    return { kind: 'link', sides: [SIDE_DIR[p.sides[0]        ], SIDE_DIR[p.sides[1]        ]], locked };
+  }
+  return {
+    kind: 'junction', stem: SIDE_DIR[p.stem],
+    branches: [SIDE_DIR[p.branches[0]], SIDE_DIR[p.branches[1]]],
+    branch: p.branch         , locked,
+  };
+}
+
+/** Cells placed by the level: users, models, guardrails, walls, locked pieces. */
+function levelCells(level       )                    {
+  const cells = new Map              ();
+  for (const u of level.users) cells.set(tileKey(u.x, u.y), { kind: 'user', id: u.id });
+  for (const m of level.models) cells.set(tileKey(m.x, m.y), { kind: 'model', model: m.model });
+  for (const vm of level.virtualModels ?? []) cells.set(tileKey(vm.x, vm.y), { kind: 'virtual', vm });
+  for (const g of level.guardrails ?? []) cells.set(tileKey(g.x, g.y), { kind: g.kind });
+  for (const w of level.walls ?? []) cells.set(tileKey(w.x, w.y), { kind: 'wall' });
+  for (const l of level.locked ?? []) cells.set(tileKey(l.piece.x, l.piece.y), pieceCell(l.piece, l.lock));
+  return cells;
+}
+
+/** Problems that make a build illegal for a level. Empty when the build is legal. */
+function validateBuild(level       , build       )           {
+  const errs           = [];
+  const cells = levelCells(level);
+  const used = { straight: 0, curve: 0, junction: 0 };
+  const seen = new Set        ();
+  for (const p of build.pieces) {
+    const k = tileKey(p.x, p.y);
+    if (p.x >= level.grid.w || p.y >= level.grid.h) errs.push(`piece at ${k} is off the grid`);
+    if (cells.has(k)) errs.push(`piece at ${k} is on a tile the level already uses`);
+    if (seen.has(k)) errs.push(`two pieces at ${k}`);
+    seen.add(k);
+    if (p.kind === 'junction') {
+      const [a, b] = p.branches;
+      if (a === b || a === p.stem || b === p.stem) errs.push(`junction at ${k} needs a stem and two different branches`);
+    }
+    used[budgetKind(p)]++;
+  }
+  for (const kind of ['straight', 'curve', 'junction']         ) {
+    if (used[kind] > level.pieces[kind]) errs.push(`uses ${used[kind]} ${kind} pieces, budget is ${level.pieces[kind]}`);
+  }
+  for (const b of build.branches ?? []) {
+    const c = cells.get(tileKey(b.x, b.y));
+    if (!c || c.kind !== 'junction' || c.locked !== 'branch') errs.push(`branch set at ${tileKey(b.x, b.y)}, which is not a 🔒 junction`);
+  }
+  return errs;
+}
+
+function buildCells(level       , build       )                    {
+  const cells = levelCells(level);
+  for (const p of build.pieces) {
+    const k = tileKey(p.x, p.y);
+    if (!cells.has(k)) cells.set(k, pieceCell(p, null));
+  }
+  for (const b of build.branches ?? []) {
+    const c = cells.get(tileKey(b.x, b.y));
+    if (c && c.kind === 'junction' && c.locked === 'branch') c.branch = b.branch         ;
+  }
+  return cells;
+}
+
+// ── Run state ───────────────────────────────────────────────────────────────
+                                                                                    
+
+                      
+                               
+                                                     
+                                  
+                                                                                                            
+                                                                     
+                                                                        
+
+                               
+             
+               
+            
+            
+           
+                                                                             
+               
+                        
+                                                              
+                  
+                                                                 
+                     
+                        
+                           
+                     
+ 
+
+                          
+                    
+                  
+                   
+                   
+                         
+ 
+
+                        
+               
+                  
+                   
+                    
+                       
+                          
+ 
+
+                           
+               
+               
+                           
+                                       
+                          
+                                             
+                
+                           
+                      
+ 
+
+// ── Running ─────────────────────────────────────────────────────────────────
+function createRun(level       , build       )           {
+  const s           = {
+    tick: 0, level, cells: buildCells(level, build), status: 'running', failure: null, spent: 0, score: null,
+    requests: level.requests.map((req, id) => ({
+      id, req, x: -1, y: -1, dir: 0, wait: 0, status: 'queued', masked: false,
+      end: null, model: null, overProvisioned: false, events: [],
+    })),
+  };
+  spawn(s);
+  checkCollisions(s, new Map());
+  return s;
+}
+
+function spawn(s          )       {
+  for (const r of s.requests) {
+    if (r.status !== 'queued' || r.req.at !== s.tick) continue;
+    const u = s.level.users.find(u => u.id === r.req.user);
+    if (!u) throw new Error(`request ${r.id} names unknown user ${r.req.user}`);
+    Object.assign(r, { x: u.x, y: u.y, dir: SIDE_DIR[u.facing], status: 'moving' });
+    r.events.push({ t: s.tick, kind: 'sent' });
+  }
+}
+
+function fail(s          , r                     , kind             , message        )           {
+  s.status = 'failed';
+  s.failure = { kind, message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null };
+  if (r) {
+    r.status = 'failed';
+    r.end = s.tick;
+    r.events.push({ t: s.tick, kind: 'error', failure: kind, message });
+  }
+  return s;
+}
+
+function isDown(level       , model         , t        )          {
+  return (level.outages ?? []).some(o => o.model === model && t >= o.from && (o.to === undefined || t < o.to));
+}
+
+/**
+ * A request arrives at a model or Virtual model. Checks follow the real request path:
+ * the gateway's key spend limit first, then the provider (outage), then what the model receives
+ * (malicious or unmasked content), then the eval on the output.
+ */
+function arriveAtModel(s          , r              , target         , vm                     )                  {
+  const t = s.tick;
+  let modelId = target;
+  let failedOver = false;
+  if (vm && isDown(s.level, vm.primary, t)) { modelId = vm.fallback; failedOver = true; }
+  const m            = MODELS[modelId];
+  const via = vm ? vm.name : null;
+  if (s.spent + m.cost > s.level.keyBudget) return fail(s, r, 'overBudget', MSG.overBudget(s.level.keyBudget));
+  if (isDown(s.level, modelId, t)) {
+    r.events.push({ t, kind: 'outage', model: modelId, via });
+    return fail(s, r, 'outage', MSG.outage(m));
+  }
+  if (r.req.safety === 'malicious') return fail(s, r, 'jailbreak', MSG.jailbreak(m));
+  if (r.req.safety === 'pii' && !r.masked) return fail(s, r, 'piiLeak', MSG.piiLeak(m));
+  s.spent += m.cost;
+  r.model = modelId;
+  r.events.push({ t, kind: 'generation', model: modelId, via, cost: m.cost, failedOver });
+  if (TIER_RANK[m.tier] < TIER_RANK[r.req.tier]) return fail(s, r, 'evalFailed', MSG.evalFailed(m));
+  r.status = 'answered';
+  r.end = t;
+  r.overProvisioned = TIER_RANK[m.tier] > TIER_RANK[r.req.tier];
+  return null;
+}
+
+function checkCollisions(s          , before                     )                  {
+  const moving = s.requests.filter(r => r.status === 'moving');
+  const at = new Map                      ();
+  for (const r of moving) {
+    const k = tileKey(r.x, r.y);
+    if (at.has(k)) return fail(s, r, 'collision', MSG.collision);
+    at.set(k, r);
+  }
+  // Two requests swapping tiles pass through each other mid-edge.
+  for (const a of moving) for (const b of moving) {
+    if (a.id < b.id && before.get(a.id) === tileKey(b.x, b.y) && before.get(b.id) === tileKey(a.x, a.y)) {
+      return fail(s, a, 'collision', MSG.collision);
+    }
+  }
+  return null;
+}
+
+/** Advance one tick. Returns a new state; the input is not modified. */
+function step(prev          )           {
+  if (prev.status !== 'running') return prev;
+  const s           = structuredClone(prev);
+  s.tick++;
+  const t = s.tick;
+  const before = new Map                ();
+  for (const r of s.requests) {
+    if (r.status !== 'moving') continue;
+    before.set(r.id, tileKey(r.x, r.y));
+    if (r.wait > 0) { r.wait--; continue; }
+    const nx = r.x + DX[r.dir], ny = r.y + DY[r.dir];
+    const entry = opp(r.dir);
+    r.x = nx; r.y = ny;
+    const c = s.cells.get(tileKey(nx, ny));
+    if (!c || c.kind === 'wall' || c.kind === 'user') return fail(s, r, 'deadEnd', MSG.deadEnd);
+    switch (c.kind) {
+      case 'link': {
+        if (!c.sides.includes(entry)) return fail(s, r, 'misaligned', MSG.misaligned);
+        r.dir = c.sides[0] === entry ? c.sides[1] : c.sides[0];
+        break;
+      }
+      case 'junction': {
+        if (entry === c.stem) { r.dir = c.branches[c.branch]; c.branch = c.branch === 0 ? 1 : 0; }
+        else if (c.branches.includes(entry)) r.dir = c.stem;
+        else return fail(s, r, 'misaligned', MSG.misaligned);
+        break;
+      }
+      case 'redactor': {
+        if (r.req.safety === 'pii' && !r.masked) {
+          r.masked = true;
+          r.events.push({ t, kind: 'redacted', masked: (r.req.pii ?? []).map(p => p.label) });
+        } else {
+          r.events.push({ t, kind: 'redacted', masked: [] });
+        }
+        r.wait = 1;
+        break;
+      }
+      case 'block': {
+        if (r.req.safety !== 'malicious') return fail(s, r, 'falsePositive', MSG.falsePositive);
+        r.status = 'blocked'; r.end = t;
+        r.events.push({ t, kind: 'blocked' });
+        break;
+      }
+      case 'model': {
+        const out = arriveAtModel(s, r, c.model, null);
+        if (out) return out;
+        break;
+      }
+      case 'virtual': {
+        const out = arriveAtModel(s, r, c.vm.primary, c.vm);
+        if (out) return out;
+        break;
+      }
+    }
+  }
+  spawn(s);
+  const hit = checkCollisions(s, before);
+  if (hit) return hit;
+  if (s.requests.every(r => r.status === 'answered' || r.status === 'blocked')) {
+    s.status = 'won';
+    s.score = score(s);
+  } else if (t >= s.level.maxTicks) {
+    const stuck = s.requests.find(r => r.status === 'moving' || r.status === 'queued') ?? null;
+    return fail(s, stuck && stuck.status === 'moving' ? stuck : null, 'timeout', MSG.timeout);
+  }
+  return s;
+}
+
+/** Run a build to the end. */
+function run(level       , build       )           {
+  let s = createRun(level, build);
+  while (s.status === 'running') s = step(s);
+  return s;
+}
+
+/** Cost is the key's total spend; latency is the tick the last request resolves, including generation. */
+function score(s          )        {
+  const L = s.level;
+  let latency = 0;
+  for (const r of s.requests) {
+    if (r.end === null) continue;
+    const done = r.status === 'answered' && r.model ? r.end + MODELS[r.model].genTicks : r.end;
+    latency = Math.max(latency, done);
+  }
+  const costStar = s.spent <= L.stars.cost;
+  const latencyStar = latency <= L.stars.latency;
+  return {
+    cost: s.spent, latency, costStar, latencyStar,
+    stars: (1 + (costStar ? 1 : 0) + (latencyStar ? 1 : 0))             ,
+    overProvisioned: s.requests.filter(r => r.overProvisioned).length,
+  };
+}
+
+// ── Traces ──────────────────────────────────────────────────────────────────
+                                                               
+
+                              
+                                             
+               
+                
+              
+                          
+                         
+                 
+                  
+                
+                  
+                                    
+ 
+
+                             
+               
+               
+                  
+ 
+
+                        
+             
+               
+               
+                
+              
+                          
+                                                        
+                
+                        
+               
+                 
+                              
+                       
+ 
+
+function redact(input        , pii                )         {
+  let out = input;
+  for (const p of pii ?? []) out = out.split(p.text).join(`[REDACTED:${p.label}]`);
+  return out;
+}
+
+/**
+ * Langfuse-style traces for every sent request, shaped like the real gateway's:
+ * a guardrail observation when a guardrail acted, at most one GENERATION, and an eval score on answers.
+ */
+function buildTraces(s          )          {
+  return s.requests.filter(r => r.status !== 'queued').map(r => {
+    const obs                = [];
+    const scores               = [];
+    const input = r.masked ? redact(r.req.input, r.req.pii) : r.req.input;
+    let output                = null;
+    let cost = 0;
+    let end = r.end ?? s.tick;
+    for (const e of r.events) {
+      if (e.kind === 'redacted') {
+        obs.push({
+          type: 'GUARDRAIL', name: 'redactor', start: e.t, end: e.t + 1,
+          level: e.masked.length ? 'WARNING' : 'DEFAULT',
+          statusMessage: e.masked.length ? `masked: ${e.masked.join(', ')}` : 'nothing to mask',
+        });
+      } else if (e.kind === 'blocked') {
+        obs.push({
+          type: 'GUARDRAIL', name: 'block', start: e.t, end: e.t, level: 'ERROR',
+          statusMessage: MSG.blocked, metadata: { attack: r.req.attack ?? 'disallowed request' },
+        });
+      } else if (e.kind === 'generation') {
+        const m = MODELS[e.model];
+        const evalPass = TIER_RANK[m.tier] >= TIER_RANK[r.req.tier];
+        output = r.req.output;
+        cost = e.cost;
+        end = e.t + m.genTicks;
+        const metadata                         = { tier: r.req.tier };
+        if (e.via) metadata.virtualModel = e.via;
+        if (e.failedOver) metadata.fallback = 'primary down';
+        obs.push({ type: 'GENERATION', name: m.name, start: e.t, end, level: 'DEFAULT', input, output, cost, model: e.model, metadata });
+        scores.push({
+          name: 'eval', value: evalPass ? 1 : 0,
+          comment: evalPass ? (r.overProvisioned ? 'pass · over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
+        });
+      } else if (e.kind === 'outage') {
+        const m = MODELS[e.model];
+        obs.push({ type: 'GENERATION', name: m.name, start: e.t, end: e.t, level: 'ERROR', statusMessage: MSG.outage(m), input, model: e.model });
+      } else if (e.kind === 'error' && e.failure !== 'outage') {
+        obs.push({ type: 'EVENT', name: 'error', start: e.t, end: e.t, level: 'ERROR', statusMessage: e.message });
+      }
+    }
+    const tags = [`${r.req.tier} tier`];
+    if (r.overProvisioned) tags.push('over-provisioned');
+    if (r.req.safety === 'pii') tags.push('pii');
+    if (r.req.safety === 'malicious') tags.push('malicious');
+    const status                  = r.status === 'queued' ? 'running' : r.status === 'moving' ? 'running' : r.status;
+    const level                   = r.status === 'failed' || r.status === 'blocked' ? 'ERROR'
+      : obs.some(o => o.level === 'WARNING') ? 'WARNING' : 'DEFAULT';
+    return { id: r.id, user: r.req.user, name: r.req.input, start: r.req.at, end, level, status, input, output, cost, tags, observations: obs, scores };
+  });
+}
+
+return { createRun, step, MODELS, MSG };
+})();
+const LEVELS = {"1":{"id":1,"name":"Hello, Gateway","intro":"Two people send their first messages. Each request shows the model it needs. <b>Tuna</b> is small and cheap, <b>Sock</b> is medium. A bigger model can always answer a smaller request (that's over-provisioning, and it costs you), but a small model can't answer a harder one.","goal":"New: links. The whole board is your gateway.","grid":{"w":9,"h":5},"maxTicks":30,"keyBudget":10,"pieces":{"straight":13,"curve":5,"junction":0},"users":[{"id":"priya","name":"Priya","x":0,"y":1,"facing":"E"},{"id":"max","name":"Max","x":0,"y":3,"facing":"E"}],"models":[{"model":"sock","x":8,"y":0},{"model":"tuna","x":8,"y":4}],"walls":[{"x":6,"y":2},{"x":7,"y":2},{"x":8,"y":2}],"requests":[{"user":"priya","at":0,"tier":"medium","safety":"clean","input":"Why does my useEffect run twice? Here is the component…","output":"React Strict Mode double-invokes effects in development. Add a cleanup function and it behaves."},{"user":"max","at":1,"tier":"small","safety":"clean","input":"Translate 'thank you' to German","output":"Danke!"}],"stars":{"cost":3,"latency":11},"solutions":[{"name":"intended","earns":["cost","latency"],"build":{"pieces":[{"kind":"link","x":1,"y":1,"sides":"EW"},{"kind":"link","x":2,"y":1,"sides":"EW"},{"kind":"link","x":3,"y":1,"sides":"EW"},{"kind":"link","x":4,"y":1,"sides":"EW"},{"kind":"link","x":5,"y":1,"sides":"EW"},{"kind":"link","x":6,"y":1,"sides":"NW"},{"kind":"link","x":6,"y":0,"sides":"ES"},{"kind":"link","x":7,"y":0,"sides":"EW"},{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"link","x":2,"y":3,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":3,"sides":"SW"},{"kind":"link","x":6,"y":4,"sides":"NE"},{"kind":"link","x":7,"y":4,"sides":"EW"}]}}],"pressure":[{"name":"both to Sock","expect":"miss-cost","build":{"pieces":[{"kind":"link","x":1,"y":1,"sides":"NW"},{"kind":"link","x":1,"y":0,"sides":"ES"},{"kind":"link","x":2,"y":0,"sides":"EW"},{"kind":"link","x":3,"y":0,"sides":"EW"},{"kind":"link","x":4,"y":0,"sides":"EW"},{"kind":"link","x":5,"y":0,"sides":"EW"},{"kind":"link","x":6,"y":0,"sides":"EW"},{"kind":"link","x":7,"y":0,"sides":"EW"},{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"link","x":2,"y":3,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"NW"},{"kind":"link","x":5,"y":2,"sides":"NS"},{"kind":"link","x":5,"y":1,"sides":"ES"},{"kind":"link","x":6,"y":1,"sides":"EW"},{"kind":"link","x":7,"y":1,"sides":"EW"},{"kind":"link","x":8,"y":1,"sides":"NW"}]}}]},"8":{"id":8,"name":"Sock Is Down","intro":"Sock is <b>down from T10 to T16</b>. A request that reaches it then fails with <b>503</b>. The <b>Virtual model</b> forwards to Sock, or to <b>Slopus</b> while Sock is down. It keeps every request answered, but Slopus bills $3 a call.","goal":"New: outages and the Virtual model.","grid":{"w":10,"h":7},"maxTicks":40,"keyBudget":11,"pieces":{"straight":18,"curve":5,"junction":2},"users":[{"id":"ravi","name":"Ravi","x":0,"y":3,"facing":"E"}],"models":[{"model":"sock","x":9,"y":3},{"model":"tuna","x":9,"y":5}],"virtualModels":[{"id":"sock-backup","name":"sock-backup","x":8,"y":1,"primary":"sock","fallback":"slopus"}],"walls":[{"x":4,"y":2},{"x":5,"y":2},{"x":7,"y":2},{"x":8,"y":2},{"x":9,"y":2},{"x":4,"y":4},{"x":5,"y":4},{"x":6,"y":4},{"x":7,"y":4},{"x":8,"y":4},{"x":9,"y":4},{"x":5,"y":1},{"x":6,"y":0},{"x":7,"y":0},{"x":8,"y":0},{"x":9,"y":0},{"x":9,"y":1}],"outages":[{"model":"sock","from":10,"to":17}],"requests":[{"user":"ravi","at":0,"tier":"medium","safety":"clean","input":"Write the status-page update: checkout is slow for some EU customers","output":"We are investigating slower checkout for some customers in Europe. Next update in 30 minutes."},{"user":"ravi","at":2,"tier":"small","safety":"clean","input":"What's the HTTP status code for 'service unavailable'?","output":"503."},{"user":"ravi","at":4,"tier":"medium","safety":"clean","input":"Summarise this incident channel for the exec who just joined","output":"A provider outage is slowing checkout. Failover is on, and no orders have been lost so far."},{"user":"ravi","at":6,"tier":"small","safety":"clean","input":"Convert 14:30 UTC to Pacific time","output":"6:30am Pacific."},{"user":"ravi","at":8,"tier":"medium","safety":"clean","input":"Draft a short apology email to customers whose orders were delayed","output":"Sorry for the wait: an outage slowed some orders today. Yours is on its way, with free shipping on us."},{"user":"ravi","at":10,"tier":"small","safety":"clean","input":"Is 'postmortem' one word?","output":"Yes: postmortem."}],"stars":{"cost":10,"latency":22},"solutions":[{"name":"Virtual model only inside the window","earns":["cost","latency"],"build":{"pieces":[{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"junction","x":2,"y":3,"stem":"W","branches":["E","S"],"branch":0},{"kind":"link","x":2,"y":4,"sides":"NS"},{"kind":"link","x":2,"y":5,"sides":"NE"},{"kind":"link","x":3,"y":5,"sides":"EW"},{"kind":"link","x":4,"y":5,"sides":"EW"},{"kind":"link","x":5,"y":5,"sides":"EW"},{"kind":"link","x":6,"y":5,"sides":"EW"},{"kind":"link","x":7,"y":5,"sides":"EW"},{"kind":"link","x":8,"y":5,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"junction","x":6,"y":3,"stem":"W","branches":["E","N"],"branch":0},{"kind":"link","x":7,"y":3,"sides":"EW"},{"kind":"link","x":8,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":2,"sides":"NS"},{"kind":"link","x":6,"y":1,"sides":"ES"},{"kind":"link","x":7,"y":1,"sides":"EW"}]}}],"pressure":[{"name":"mediums straight to Sock","expect":"fail:outage","build":{"pieces":[{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"junction","x":2,"y":3,"stem":"W","branches":["E","S"],"branch":0},{"kind":"link","x":2,"y":4,"sides":"NS"},{"kind":"link","x":2,"y":5,"sides":"NE"},{"kind":"link","x":3,"y":5,"sides":"EW"},{"kind":"link","x":4,"y":5,"sides":"EW"},{"kind":"link","x":5,"y":5,"sides":"EW"},{"kind":"link","x":6,"y":5,"sides":"EW"},{"kind":"link","x":7,"y":5,"sides":"EW"},{"kind":"link","x":8,"y":5,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":3,"sides":"EW"},{"kind":"link","x":7,"y":3,"sides":"EW"},{"kind":"link","x":8,"y":3,"sides":"EW"}]}},{"name":"everything through the Virtual model","expect":"fail:overBudget","build":{"pieces":[{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"link","x":2,"y":3,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":3,"sides":"NW"},{"kind":"link","x":6,"y":2,"sides":"NS"},{"kind":"link","x":6,"y":1,"sides":"ES"},{"kind":"link","x":7,"y":1,"sides":"EW"}]}},{"name":"every medium through the Virtual model","expect":"miss-cost","build":{"pieces":[{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"junction","x":2,"y":3,"stem":"W","branches":["E","S"],"branch":0},{"kind":"link","x":2,"y":4,"sides":"NS"},{"kind":"link","x":2,"y":5,"sides":"NE"},{"kind":"link","x":3,"y":5,"sides":"EW"},{"kind":"link","x":4,"y":5,"sides":"EW"},{"kind":"link","x":5,"y":5,"sides":"EW"},{"kind":"link","x":6,"y":5,"sides":"EW"},{"kind":"link","x":7,"y":5,"sides":"EW"},{"kind":"link","x":8,"y":5,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":3,"sides":"NW"},{"kind":"link","x":6,"y":2,"sides":"NS"},{"kind":"link","x":6,"y":1,"sides":"ES"},{"kind":"link","x":7,"y":1,"sides":"EW"}]}},{"name":"second junction starts on the Virtual model","expect":"fail:outage","build":{"pieces":[{"kind":"link","x":1,"y":3,"sides":"EW"},{"kind":"junction","x":2,"y":3,"stem":"W","branches":["E","S"],"branch":0},{"kind":"link","x":2,"y":4,"sides":"NS"},{"kind":"link","x":2,"y":5,"sides":"NE"},{"kind":"link","x":3,"y":5,"sides":"EW"},{"kind":"link","x":4,"y":5,"sides":"EW"},{"kind":"link","x":5,"y":5,"sides":"EW"},{"kind":"link","x":6,"y":5,"sides":"EW"},{"kind":"link","x":7,"y":5,"sides":"EW"},{"kind":"link","x":8,"y":5,"sides":"EW"},{"kind":"link","x":3,"y":3,"sides":"EW"},{"kind":"link","x":4,"y":3,"sides":"EW"},{"kind":"link","x":5,"y":3,"sides":"EW"},{"kind":"junction","x":6,"y":3,"stem":"W","branches":["E","N"],"branch":1},{"kind":"link","x":7,"y":3,"sides":"EW"},{"kind":"link","x":8,"y":3,"sides":"EW"},{"kind":"link","x":6,"y":2,"sides":"NS"},{"kind":"link","x":6,"y":1,"sides":"ES"},{"kind":"link","x":7,"y":1,"sides":"EW"}]}}]}};</script>
+<script>
+// ============================================================
+// THROWAWAY PROTOTYPE: how does the game teach its rules in play?
+//   A  Briefing: a short illustrated card deck before planning, reopenable from "How to play". Teach first, then play.
+//   B  Coach marks: no deck. A callout anchored to the real UI walks the first moves and advances when you do them;
+//      other controls are taught the first time they're needed. Level 8 spotlights the outage and the Virtual model.
+//   C  Show, don't tell: no overlays. A one-line goal strip, a dotted blueprint for the first route, a permanent
+//      mouse legend in the piece list, tiered hints on demand, and a tick timeline under the board that you can scrub
+//      during planning to see where every request would be on your current build.
+// Shared across variants (already decided): piece list with drag/click/right-click/pivot, plan-then-run, the incoming
+// request list, the outage chip on the model, the post-mortem failure card with a lesson.
+// ============================================================
+const VARIANTS = { A: 'Briefing cards', B: 'Coach marks', C: 'Show, don\'t tell' };
+const PAR = { 1: 60, 8: 210 };
+const params = new URLSearchParams(location.search);
+let variant = VARIANTS[params.get('variant')] ? params.get('variant') : 'A';
+let lvId = LEVELS[params.get('level')] ? +params.get('level') : 1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const strip = h => h.replace(/<[^>]+>/g, '');
+const SN = ['N', 'E', 'S', 'W'], DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], opp = d => (d + 2) % 4, SD = { N: 0, E: 1, S: 2, W: 3 };
+const T = 64, PAD = 24;
+const COL = { tuna: '#10A37F', sock: '#121214', slopus: '#D97757' };
+const TIER_MODEL = { small: 'tuna', medium: 'sock', large: 'slopus' };
+const LOGO = (() => {
+  let rays = ''; for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2, len = 6.2 + ((i * 7) % 5) * .55; rays += `<line x1="${(12 + Math.cos(a) * 1.6).toFixed(2)}" y1="${(11 + Math.sin(a) * 1.6).toFixed(2)}" x2="${(12 + Math.cos(a) * len).toFixed(2)}" y2="${(11 + Math.sin(a) * len).toFixed(2)}"/>`; }
+  let petals = ''; for (let i = 0; i < 6; i++) petals += `<rect x="9.9" y="4.2" width="4.2" height="8.6" rx="2.1" transform="rotate(${i * 60} 12 12)"/>`;
+  return {
+    slopus: `<circle cx="12" cy="12" r="12" fill="#f6efe4"/><g stroke="#d97757" stroke-width="2.3" stroke-linecap="round">${rays}</g>`,
+    sock: `<circle cx="12" cy="12" r="12" fill="#121214"/><path d="M10.2 5.2h4.6v7.6a4.4 4.4 0 0 1-4.4 4.4H8.3a2.5 2.5 0 0 1 0-5h1.9z" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5.2 18.8L18.8 5.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>`,
+    tuna: `<circle cx="12" cy="12" r="12" fill="#10a37f"/><g fill="none" stroke="#fff" stroke-width="1.35">${petals}</g>`,
+  };
+})();
+const logoG = (id, cx, cy, r, extra = '') => `<g transform="translate(${cx - r} ${cy - r}) scale(${r / 12})" ${extra}>${LOGO[id]}</g>`;
+const logoI = (id, s = 14) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="flex:none">${LOGO[id]}</svg>`;
+
+// ============================================================
+// Level state
+// ============================================================
+let L, BUILD, phase, frames, runAt, lastResult, log, clock0, teachMs, teachOpen, teachFrom;
+let T_ = {}; // per-variant teaching state
+function loadLevel(id) {
+  lvId = id; L = LEVELS[id]; BUILD = new Map(); phase = 'plan'; frames = null; lastResult = null; log = [];
+  clock0 = performance.now(); teachMs = 0; teachOpen = false;
+  T_ = { slide: 0, step: 0, tipsSeen: {}, hint: 0, scrub: 0, briefDone: false };
+  const u = new URL(location); u.searchParams.set('variant', variant); u.searchParams.set('level', id); history.replaceState(null, '', u);
+  $('card').innerHTML = ''; $('overlay').innerHTML = '';
+  note(`load level ${id}, variant ${variant}`);
+  render();
+  startTeaching();
+}
+const key = (x, y) => x + ',' + y;
+const inGrid = (x, y) => x >= 0 && y >= 0 && x < L.grid.w && y < L.grid.h;
+function levelCell(x, y) {
+  const u = L.users.find(u => u.x === x && u.y === y); if (u) return { k: 'user', u };
+  const m = L.models.find(m => m.x === x && m.y === y); if (m) return { k: 'model', m };
+  const v = (L.virtualModels || []).find(v => v.x === x && v.y === y); if (v) return { k: 'virtual', v };
+  if ((L.walls || []).some(w => w.x === x && w.y === y)) return { k: 'wall' };
+  return null;
+}
+const shapeOf = p => p.kind === 'junction' ? 'junction' : (p.sides === 'EW' || p.sides === 'NS') ? 'straight' : 'curve';
+const left = t => L.pieces[t] - [...BUILD.values()].filter(p => shapeOf(p) === t).length;
+function portsOf(p) { if (p.kind === 'link') return [...p.sides].map(c => SD[c]); return [SD[p.stem], SD[p.branches[0]], SD[p.branches[1]]]; }
+function cellPorts(x, y) {
+  const p = BUILD.get(key(x, y)); if (p) return portsOf(p);
+  const c = levelCell(x, y); if (!c) return [];
+  if (c.k === 'user') return [SD[c.u.facing]];
+  if (c.k === 'model' || c.k === 'virtual') return [0, 1, 2, 3];
+  return [];
+}
+const CURVES = ['NE', 'ES', 'SW', 'NW'];
+function orients(t) {
+  if (t === 'straight') return ['EW', 'NS'].map(s => ({ kind: 'link', sides: s }));
+  if (t === 'curve') return CURVES.map(s => ({ kind: 'link', sides: s }));
+  const out = []; for (const s of [3, 0, 1, 2]) { const o = [1, 2, 3].map(i => (s + i) % 4);
+    for (const [a, b] of [[o[1], o[0]], [o[1], o[2]], [o[0], o[2]]]) out.push({ kind: 'junction', stem: SN[s], branches: [SN[a], SN[b]], branch: 0 }); }
+  return out;
+}
+const sameOrient = (p, q) => shapeOf(p) === shapeOf(q) && (p.kind === 'link' ? p.sides === q.sides : p.stem === q.stem && [...p.branches].sort() + '' === [...q.branches].sort() + '');
+function openSides(x, y) { return [0, 1, 2, 3].filter(d => { const nx = x + DX[d], ny = y + DY[d]; return inGrid(nx, ny) && cellPorts(nx, ny).includes(opp(d)); }); }
+function bestFit(x, y, t) {
+  const open = openSides(x, y);
+  const sc = p => portsOf(p).filter(d => open.includes(d)).length + (p.kind === 'junction' ? (() => { const d = SD[p.stem], c = levelCell(x + DX[d], y + DY[d]); return c?.k === 'user' || BUILD.has(key(x + DX[d], y + DY[d])) ? .5 : 0; })() : 0);
+  return orients(t).map((p, i) => ({ p, s: sc(p), i })).sort((a, b) => b.s - a.s || a.i - b.i)[0].p;
+}
+const buildObj = () => ({ pieces: [...BUILD.entries()].map(([k, p]) => { const [x, y] = k.split(',').map(Number); return { ...p, x, y }; }) });
+
+// ============================================================
+// Simulation: run the real sim, keep one frame per tick
+// ============================================================
+function simulate() {
+  let s = SIM.createRun(L, buildObj()); const fr = [snap(s)];
+  while (s.status === 'running' && fr.length < 200) { s = SIM.step(s); fr.push(snap(s)); }
+  return { frames: fr, final: s };
+}
+function snap(s) {
+  const j = {}; for (const [k, c] of s.cells) if (c.kind === 'junction') j[k] = c.branch;
+  return { tick: s.tick, spent: s.spent, status: s.status, failure: s.failure, j,
+    reqs: s.requests.map(r => ({ x: r.x, y: r.y, status: r.status, model: r.model, ev: r.events.slice() })) };
+}
+
+// ============================================================
+// Actions (shared controls, decided in "How does the player build the board during planning?")
+// ============================================================
+function note(m) { log.unshift(m); log = log.slice(0, 12); renderState(); }
+let toastT;
+function toast(m, bad) { $('toast').innerHTML = `<div class="toast ${bad ? 'bad' : ''}">${m}</div>`; clearTimeout(toastT); toastT = setTimeout(() => $('toast').innerHTML = '', 2600); }
+function drop(x, y, t) {
+  if (!inGrid(x, y)) return;
+  if (levelCell(x, y) || BUILD.has(key(x, y))) { toast('That tile is taken. Right-click a piece to take it back.', true); return hook('refused'); }
+  if (left(t) <= 0) { toast(`No ${t}s left. Right-click a placed one to free it.`, true); return hook('out'); }
+  const bp = blueprintAt(x, y);
+  const p = bp && shapeOf(bp) === t ? { ...bp } : bestFit(x, y, t);
+  BUILD.set(key(x, y), p); note(`drop ${t} at ${x},${y}: ${describe(p)}`); render(); hook('drop', { x, y, t, p });
+}
+function rotate(x, y) {
+  const p = BUILD.get(key(x, y)); if (!p) { if (levelCell(x, y)?.k !== 'wall' && !levelCell(x, y)) { toast('Drag a piece from the list onto the board.'); hook('emptyClick'); } return; }
+  const o = orients(shapeOf(p)), i = o.findIndex(q => sameOrient(q, p));
+  BUILD.set(key(x, y), { ...o[(i + 1) % o.length], branch: p.branch || 0 }); note(`rotate ${x},${y} → ${describe(BUILD.get(key(x, y)))}`); render(); hook('rotate');
+}
+function removeAt(x, y) {
+  const p = BUILD.get(key(x, y)); if (!p) { if (levelCell(x, y)) toast('That piece is part of the level.', true); return; }
+  BUILD.delete(key(x, y)); note(`remove ${x},${y} (${shapeOf(p)} back to the list)`); toast(`+1 ${shapeOf(p)}`); render(); hook('remove');
+}
+function flip(x, y) { const p = BUILD.get(key(x, y)); if (!p || p.kind !== 'junction') return; p.branch = 1 - p.branch; note(`starting branch ${x},${y} → ${p.branches[p.branch]}`); render(); hook('flip'); }
+const describe = p => p.kind === 'link' ? `${shapeOf(p)} ${p.sides}` : `junction stem ${p.stem}, branches ${p.branches.join('/')}, starts ${p.branches[p.branch]}`;
+function reset() { BUILD.clear(); note('reset'); render(); }
+
+// ============================================================
+// Run, then back to planning
+// ============================================================
+let raf, speed = 1;
+function startRun() {
+  if (phase === 'run') return;
+  if (teachOpen) closeTeach();
+  const r = simulate(); frames = r.frames; phase = 'run'; runAt = performance.now(); lastResult = null; $('card').innerHTML = '';
+  note('run'); hook('run'); render(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tickAnim);
+}
+function tickAnim() {
+  const f = (performance.now() - runAt) / (540 / speed);
+  if (f >= frames.length - 1) { drawBoard(frames.length - 1); endRun(); return; }
+  drawBoard(f); raf = requestAnimationFrame(tickAnim);
+}
+function endRun() {
+  const last = frames[frames.length - 1]; phase = 'done';
+  if (last.status === 'won') {
+    let s = SIM.createRun(L, buildObj()); while (s.status === 'running') s = SIM.step(s);
+    const sc = s.score; lastResult = `won, ${sc.stars}★, $${sc.cost}, latency ${sc.latency}`;
+    $('card').innerHTML = `<div class="card"><div class="stars">${'★'.repeat(sc.stars)}<i>${'★'.repeat(3 - sc.stars)}</i></div><div class="ttl">Solved</div>
+      <div class="lesson">Cost $${sc.cost} (${sc.costStar ? '✓' : '✗'} target $${L.stars.cost}) · latency ${sc.latency} (${sc.latencyStar ? '✓' : '✗'} target ${L.stars.latency})</div>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="btn" onclick="backToPlan()">Back to planning</button>${LEVELS[lvId === 1 ? 8 : 1] ? `<button class="btn pri" onclick="switchLevel(${lvId === 1 ? 8 : 1})">Level ${lvId === 1 ? 8 : 1}</button>` : ''}</div></div>`;
+    hook('won');
+  } else {
+    const fl = last.failure, info = FAIL[fl.kind] || { cat: 'Board rule', title: fl.kind, lesson: '' };
+    lastResult = `failed: ${fl.kind} (request #${fl.request + 1}, tick ${last.tick})`;
+    $('card').innerHTML = `<div class="card fail"><span class="badge ${info.cat === 'Board rule' ? 'board' : ''}">${info.cat}</span><span class="ttl">${info.title}</span>
+      <span class="mono" style="font-size:11.5px;color:#71717A;margin-left:6px">request #${fl.request + 1}, tick ${last.tick}</span>
+      <div style="margin-top:4px">${esc(fl.message)}</div><div class="lesson">${info.lesson}</div>
+      <div style="margin-top:8px"><button class="btn pri" onclick="backToPlan()">Back to planning</button></div></div>`;
+    hook('failed', fl);
+  }
+  render(false);
+}
+function backToPlan() { phase = 'plan'; frames = null; $('card').innerHTML = ''; note('back to planning'); render(); hook('plan'); }
+const FAIL = {
+  deadEnd: { cat: 'Board rule', title: 'Dead end', lesson: 'A board rule: every route has to end at a model or the Block.' },
+  misaligned: { cat: 'Board rule', title: 'Dead end', lesson: 'A board rule: every route has to end at a model or the Block.' },
+  collision: { cat: 'Board rule', title: 'Collision', lesson: 'A board rule, not a gateway one: requests can\'t share a tile in the same tick.' },
+  timeout: { cat: 'Board rule', title: 'Out of time', lesson: 'A board rule: every request has to resolve before the level\'s last tick.' },
+  evalFailed: { cat: 'Quality', title: 'Eval failed', lesson: 'A model below the request\'s tier answers, but the eval scores the output as failing.' },
+  overBudget: { cat: 'Cost', title: 'Over budget', lesson: 'Every request on the key shares one budget. Cheaper models leave room for the rest.' },
+  outage: { cat: 'Provider', title: 'Model down', lesson: 'Time requests around the outage, or route them through a Virtual model with a fallback.' },
+};
+
+// ============================================================
+// Rendering
+// ============================================================
+function render(redraw = true) {
+  $('lvName').textContent = `${L.id}. ${L.name}`;
+  const run = phase !== 'plan';
+  const last = frames ? frames[frames.length - 1] : null;
+  $('chips').innerHTML = `<span class="chip mono">key $${run && last ? last.spent : 0} / $${L.keyBudget}</span>` +
+    (L.outages || []).map(o => `<span class="chip warn" id="outChip">${SIM.MODELS[o.model].name} down t${o.from}–t${o.to - 1}</span>`).join('');
+  $('phase').textContent = phase === 'plan' ? 'Planning' : phase === 'run' ? 'Running' : 'Run finished';
+  $('runBtn').textContent = phase === 'plan' ? 'Run' : 'Back to planning';
+  $('resetBtn').disabled = run;
+  $('helpBtn').hidden = variant === 'C' ? false : false;
+  $('helpBtn').textContent = variant === 'A' ? 'How to play' : variant === 'B' ? 'Show me again' : `Hint${T_.hint ? ` (${T_.hint}/${hints().length})` : ''}`;
+  renderQueue(); renderParts(); renderGoal(); renderTimeline();
+  if (redraw) drawBoard(null);
+  renderState(); positionCoach();
+}
+function renderQueue() {
+  $('qsub').textContent = `${L.requests.length} requests, in this order. Each one leaves its user at its tick.`;
+  const last = frames && phase === 'done' ? frames[frames.length - 1] : null;
+  $('queue').innerHTML = L.requests.map((r, i) => {
+    const st = last?.reqs[i].status, m = TIER_MODEL[r.tier];
+    return `<div class="q ${st === 'answered' ? 'done' : st === 'failed' ? 'fail' : ''}" id="q${i}"><span class="tk">t${r.at}</span><div class="tx">${esc(r.input)}
+      <div class="meta"><span class="tier" style="background:${COL[m]}">${logoI(m, 11)} ${SIM.MODELS[m].name} · ${r.tier}</span>${esc(L.users.find(u => u.id === r.user).name)}${st ? ` · ${st}` : ''}</div></div></div>`;
+  }).join('');
+}
+const partTile = t => { const p = orients(t)[t === 'curve' ? 3 : 0]; return `<svg width="34" height="34" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="8" fill="#EFEEE8"/>${pieceSvg(p, 0, 0, true)}</svg>`; };
+function renderParts() {
+  const el = $('parts'); el.hidden = phase !== 'plan';
+  const rows = ['straight', 'curve', 'junction'].filter(t => L.pieces[t] > 0);
+  el.innerHTML = `<h4>Pieces</h4>` + rows.map(t => `<div class="part ${left(t) ? '' : 'out'}" data-part="${t}" id="part-${t}">${partTile(t)}<div><b>×${left(t)}</b><small>${t}</small></div></div>`).join('')
+    + (variant === 'C' ? `<div class="legend"><span>🖱 drag</span><span>place a piece</span><span>🖱 click</span><span>turn it</span><span>🖱 right-click</span><span>take it back</span>${L.pieces.junction ? '<span>● pivot</span><span>set starting branch</span>' : ''}</div>` : '');
+}
+function renderGoal() {
+  const el = $('goal'); el.hidden = variant !== 'C';
+  if (variant === 'C') el.innerHTML = `<span class="new">${esc(L.goal)}</span> ${L.intro}`;
+}
+
+// ---------- board ----------
+const cx = x => PAD + x * T + T / 2, cy = y => PAD + y * T + T / 2;
+const sideP = (x0, y0, d) => [x0 + T / 2 + DX[d] * T / 2, y0 + T / 2 + DY[d] * T / 2];
+function pieceSvg(p, x0, y0, mini, ghost, activeBranch) {
+  const ink = ghost ? '#A1A1AA' : '#27272A', w = mini ? 12 : 10, dash = ghost ? 'stroke-dasharray="4 5"' : '';
+  const c = [x0 + T / 2, y0 + T / 2];
+  const seg = (d, extra = '') => { const s = sideP(x0, y0, d); return `<line x1="${s[0]}" y1="${s[1]}" x2="${c[0]}" y2="${c[1]}" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" ${dash} ${extra}/>`; };
+  if (p.kind === 'link') {
+    const [a, b] = [...p.sides].map(ch => SD[ch]), sa = sideP(x0, y0, a), sb = sideP(x0, y0, b);
+    return `<path d="M${sa} Q${c} ${sb}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" ${dash}/>`;
+  }
+  const br = activeBranch ?? p.branch, on = SD[p.branches[br]], off = SD[p.branches[1 - br]];
+  return seg(SD[p.stem]) + seg(off, 'stroke-dasharray="3 6" opacity=".45"') + seg(on)
+    + `<circle cx="${c[0]}" cy="${c[1]}" r="${mini ? 9 : 11}" fill="#fff" stroke="${ink}" stroke-width="3" data-pivot="1"/>`
+    + `<line x1="${c[0]}" y1="${c[1]}" x2="${c[0] + DX[on] * 8}" y2="${c[1] + DY[on] * 8}" stroke="${ink}" stroke-width="3" stroke-linecap="round" pointer-events="none"/>`;
+}
+let hoverTile = null, dragging = null;
+function drawBoard(f) {
+  const W = L.grid.w * T + PAD * 2, H = L.grid.h * T + PAD * 2, svg = $('board');
+  svg.setAttribute('viewBox', `0 -10 ${W} ${H + 10}`);
+  const fr = f == null ? null : frames[Math.min(frames.length - 1, Math.floor(f))], nx = f == null ? null : frames[Math.min(frames.length - 1, Math.floor(f) + 1)], a = f == null ? 0 : f - Math.floor(f);
+  const tick = fr ? fr.tick : (variant === 'C' && phase === 'plan' ? T_.scrub : 0);
+  let o = '';
+  for (let y = 0; y < L.grid.h; y++) for (let x = 0; x < L.grid.w; x++) o += `<rect x="${PAD + x * T + 2}" y="${PAD + y * T + 2}" width="${T - 4}" height="${T - 4}" rx="8" fill="#EFEEE8" data-t="${x},${y}"/>`;
+  for (const w of L.walls || []) o += `<rect x="${PAD + w.x * T + 2}" y="${PAD + w.y * T + 2}" width="${T - 4}" height="${T - 4}" rx="6" fill="#C9C8BE"/><path d="M${PAD + w.x * T + 10} ${PAD + w.y * T + 22}h44M${PAD + w.x * T + 10} ${PAD + w.y * T + 42}h44" stroke="#B4B3A8" stroke-width="2"/>`;
+  // blueprint (variant C, level 1)
+  for (const bp of blueprint()) if (!BUILD.has(key(bp.x, bp.y))) o += `<g pointer-events="none">${pieceSvg(bp, PAD + bp.x * T, PAD + bp.y * T, false, true)}</g>`;
+  for (const [k, p] of BUILD) { const [x, y] = k.split(',').map(Number); const br = fr && fr.j[k] != null ? fr.j[k] : undefined; o += `<g data-piece="${k}">${pieceSvg(p, PAD + x * T, PAD + y * T, false, false, br)}</g>`; }
+  for (const u of L.users) o += `<g><rect x="${cx(u.x) - 26}" y="${cy(u.y) - 22}" width="52" height="44" rx="10" fill="#fff" stroke="#27272A" stroke-width="2"/><text x="${cx(u.x)}" y="${cy(u.y) + 5}" text-anchor="middle" font-size="13" font-weight="600">${esc(u.name)}</text>
+    <path d="M${sideP(PAD + u.x * T, PAD + u.y * T, SD[u.facing])}" /></g>`;
+  for (const m of L.models) {
+    const down = (L.outages || []).find(q => q.model === m.model), isDown = down && tick >= down.from && tick < down.to, sp = SIM.MODELS[m.model];
+    o += `<g id="model-${m.model}" opacity="${isDown ? .35 : 1}">${logoG(m.model, cx(m.x), cy(m.y) - 4, 20)}<text x="${cx(m.x)}" y="${cy(m.y) + 28}" text-anchor="middle" font-size="11" fill="#3F3F46">${sp.name} $${sp.cost}</text></g>`;
+    if (down) o += `<g id="outTag"><rect x="${cx(m.x) - 40}" y="${cy(m.y) - 44}" width="80" height="18" rx="5" fill="${isDown ? '#E4E4E7' : '#FEF9C3'}" stroke="#EAB308"/><text x="${cx(m.x)}" y="${cy(m.y) - 31}" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono" fill="#713F12">${isDown ? `down until t${down.to - 1}` : `down t${down.from}–t${down.to - 1}`}</text></g>`;
+  }
+  for (const v of L.virtualModels || []) {
+    o += `<g id="vm"><rect x="${PAD + v.x * T + 3}" y="${PAD + v.y * T + 3}" width="${T - 6}" height="${T - 6}" rx="10" fill="#fff" stroke="#27272A" stroke-width="2" stroke-dasharray="5 4"/>${logoG(v.primary, cx(v.x) - 11, cy(v.y) - 6, 11)}${logoG(v.fallback, cx(v.x) + 11, cy(v.y) - 6, 11)}
+      <text x="${cx(v.x)}" y="${cy(v.y) + 22}" text-anchor="middle" font-size="9.5" fill="#3F3F46">${esc(v.name)}</text></g>`;
+  }
+  // requests (run) or ghost requests (variant C scrub preview)
+  const pv = !fr && variant === 'C' && phase === 'plan' && T_.preview ? T_.preview.frames[Math.min(T_.preview.frames.length - 1, T_.scrub)] : null;
+  const showR = fr || pv;
+  if (showR) showR.reqs.forEach((r, i) => {
+    if (r.status !== 'moving' && !(fr && r.status === 'failed')) return;
+    let x = r.x, y = r.y; const n = nx?.reqs[i];
+    if (fr && n && n.status === 'moving' && r.status === 'moving') { x += (n.x - r.x) * a; y += (n.y - r.y) * a; }
+    const m = TIER_MODEL[L.requests[i].tier];
+    o += `<g opacity="${pv ? .55 : 1}">${r.status === 'failed' ? `<circle cx="${cx(x)}" cy="${cy(y)}" r="20" fill="none" stroke="#DC2626" stroke-width="3" stroke-dasharray="5 3"/>` : ''}<circle cx="${cx(x)}" cy="${cy(y)}" r="13" fill="${COL[m]}" stroke="#fff" stroke-width="2"/>${logoG(m, cx(x), cy(y), 9)}<text x="${cx(x) + 13}" y="${cy(y) - 11}" font-size="10" font-weight="600" fill="#18181B">#${i + 1}</text></g>`;
+  });
+  if (hoverTile && dragging) { const [x, y] = hoverTile; if (inGrid(x, y) && !levelCell(x, y) && !BUILD.has(key(x, y))) o += `<g opacity=".4" pointer-events="none">${pieceSvg(bestFit(x, y, dragging), PAD + x * T, PAD + y * T)}</g>`; }
+  o += `<text x="${PAD}" y="${PAD - 8}" font-size="11" font-family="IBM Plex Mono" fill="#71717A">${fr ? `tick ${fr.tick}` : pv ? `preview, tick ${T_.scrub}` : ''}</text>`;
+  svg.innerHTML = o;
+}
+
+// ---------- timeline (variant C) ----------
+function renderTimeline() {
+  const el = $('tl'); el.hidden = variant !== 'C' || phase !== 'plan';
+  if (el.hidden) return;
+  T_.preview = simulate();
+  const pf = T_.preview.frames, max = Math.max(L.requests.at(-1).at + 14, ...(L.outages || []).map(o => o.to + 4), Math.min(pf.length + 1, L.maxTicks));
+  T_.scrub = Math.min(T_.scrub, max);
+  const W = 600, rowH = 14, rows = L.requests.length, top = 16, H = top + rows * rowH + 22, X = t => 70 + (t / max) * (W - 80);
+  let s = '';
+  for (let t = 0; t <= max; t += 2) s += `<text x="${X(t)}" y="10" font-size="9" text-anchor="middle" fill="#A1A1AA" font-family="IBM Plex Mono">${t}</text>`;
+  for (const ou of L.outages || []) s += `<rect x="${X(ou.from)}" y="${top - 2}" width="${X(ou.to) - X(ou.from)}" height="${rows * rowH + 4}" fill="#FEF9C3" stroke="#EAB308" stroke-dasharray="3 2"/><text x="${(X(ou.from) + X(ou.to)) / 2}" y="${H - 6}" font-size="9.5" text-anchor="middle" fill="#713F12">${SIM.MODELS[ou.model].name} down</text>`;
+  L.requests.forEach((r, i) => {
+    const m = TIER_MODEL[r.tier], y = top + i * rowH, last = pf[pf.length - 1].reqs[i];
+    const gen = last.ev.find(e => e.kind === 'generation' || e.kind === 'outage');
+    s += `<text x="0" y="${y + 10}" font-size="10" fill="#3F3F46">#${i + 1} ${SIM.MODELS[m].name}</text><circle cx="${X(r.at)}" cy="${y + 6}" r="4" fill="${COL[m]}"/>`;
+    if (gen) s += `<line x1="${X(r.at)}" y1="${y + 6}" x2="${X(gen.t)}" y2="${y + 6}" stroke="${COL[m]}" stroke-width="2" opacity=".5"/>${logoG(gen.model, X(gen.t), y + 6, 6)}`;
+  });
+  s += `<line x1="${X(T_.scrub)}" y1="${top - 4}" x2="${X(T_.scrub)}" y2="${top + rows * rowH + 2}" stroke="#18181B" stroke-width="1.5"/>`;
+  el.innerHTML = `<div class="hd"><b style="color:#18181B">Timeline</b><span>Drag to preview where each request is at a tick on your current build</span><input type="range" min="0" max="${max}" value="${T_.scrub}" id="scrub"><span class="mono">t${T_.scrub}</span></div><svg viewBox="0 0 ${W} ${H}" height="${H}">${s}</svg>`;
+  $('scrub').oninput = e => { T_.scrub = +e.target.value; if (!T_.scrubbed) { T_.scrubbed = true; note('first scrub'); } renderTimeline(); drawBoard(null); renderState(); };
+}
+
+// ---------- state ----------
+function renderState() {
+  if (!L) return;
+  const el = $('state'), sec = Math.round((performance.now() - clock0) / 1000), tsec = Math.round((teachMs + (teachOpen ? performance.now() - teachFrom : 0)) / 1000);
+  const tState = variant === 'A' ? (teachOpen ? `briefing card ${T_.slide + 1}/${brief().length}` : T_.briefDone ? 'briefing dismissed' : '—')
+    : variant === 'B' ? (coachSteps()[T_.step] ? `coach step ${T_.step + 1}/${coachSteps().length}: ${coachSteps()[T_.step].id}` : 'coach finished') + `; tips shown: ${Object.keys(T_.tipsSeen).join(', ') || 'none'}`
+    : `hints used ${T_.hint}/${hints().length}; scrubbed: ${T_.scrubbed ? 'yes' : 'no'}; blueprint tiles left: ${blueprint().filter(b => !BUILD.has(key(b.x, b.y))).length}`;
+  el.innerHTML = `<h3>Prototype state</h3>
+    <div class="note">${{ A: '<b>A. Briefing cards.</b> Teach first: a short illustrated deck before planning. Reopen it with "How to play".', B: '<b>B. Coach marks.</b> Learn by doing: a callout on the real UI advances when you act. Other controls are taught the first time they\'re needed.', C: '<b>C. Show, don\'t tell.</b> No overlays: a goal strip, a dotted blueprint (level 1), a permanent mouse legend, hints on demand, and a timeline you scrub during planning.' }[variant]}</div>
+    <div class="kv"><span>Variant</span><span>${variant}. ${VARIANTS[variant]}</span><span>Level</span><span>${L.id}. ${esc(L.name)}</span>
+    <span>Level clock</span><span class="mono">${fmt(sec)} (par ${fmt(PAR[lvId])})</span><span>Teaching time</span><span class="mono">${fmt(tsec)} in overlays</span>
+    <span>Teaching</span><span>${tState}</span><span>Phase</span><span>${phase}</span>
+    <span>Pieces left</span><span class="mono">${['straight', 'curve', 'junction'].map(t => `${t[0]}${left(t)}`).join(' ')}</span>
+    <span>Last run</span><span>${lastResult || '—'}</span></div>
+    <div class="log">${log.map(esc).map(l => `<div>${l}</div>`).join('')}</div>`;
+  const c = $('clock'); c.textContent = `⏱ ${fmt(sec)} / par ${fmt(PAR[lvId])}`; c.className = 'clock' + (sec > PAR[lvId] ? ' late' : '');
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+setInterval(renderState, 1000);
+
+// ============================================================
+// Teaching content per variant
+// ============================================================
+function startTeaching() {
+  if (variant === 'A') openBrief();
+  if (variant === 'B') { T_.step = 0; showCoach(); }
+}
+function openTeach() { if (!teachOpen) { teachOpen = true; teachFrom = performance.now(); } }
+function closeTeach() { if (teachOpen) { teachMs += performance.now() - teachFrom; teachOpen = false; } }
+
+// ----- A: briefing -----
+const ART = {
+  board: `<svg width="420" height="170" viewBox="0 0 420 170"><rect x="20" y="55" width="70" height="56" rx="12" fill="#fff" stroke="#27272A" stroke-width="2"/><text x="55" y="88" text-anchor="middle" font-size="14" font-weight="600">Priya</text>
+    <path d="M92 83H310" stroke="#27272A" stroke-width="10" stroke-linecap="round"/><circle cx="200" cy="83" r="14" fill="#121214" stroke="#fff" stroke-width="2"/>${logoG('sock', 200, 83, 9)}
+    ${logoG('sock', 345, 80, 26)}<text x="345" y="125" text-anchor="middle" font-size="12">Sock $2</text><text x="200" y="40" text-anchor="middle" font-size="12" fill="#52525B">every link you lay is gateway config</text></svg>`,
+  controls: `<svg width="440" height="180" viewBox="0 0 440 180" font-size="12.5">
+    <g transform="translate(20 20)"><rect width="120" height="140" rx="10" fill="#fff" stroke="#E4E4E7"/><text x="60" y="26" text-anchor="middle" font-weight="600">Drag</text><rect x="38" y="44" width="44" height="44" rx="7" fill="#EFEEE8"/><path d="M38 66H82" stroke="#27272A" stroke-width="8"/><path d="M60 100v22m-8-8 8 8 8-8" stroke="#9BA10F" stroke-width="3" fill="none"/><text x="60" y="134" text-anchor="middle" fill="#52525B">from Pieces</text></g>
+    <g transform="translate(160 20)"><rect width="120" height="140" rx="10" fill="#fff" stroke="#E4E4E7"/><text x="60" y="26" text-anchor="middle" font-weight="600">Click</text><rect x="38" y="44" width="44" height="44" rx="7" fill="#EFEEE8"/><path d="M38 66Q60 66 60 44" stroke="#27272A" stroke-width="8" fill="none"/><path d="M92 60a30 30 0 0 1-14 34" stroke="#9BA10F" stroke-width="3" fill="none"/><text x="60" y="134" text-anchor="middle" fill="#52525B">turns it</text></g>
+    <g transform="translate(300 20)"><rect width="120" height="140" rx="10" fill="#fff" stroke="#E4E4E7"/><text x="60" y="26" text-anchor="middle" font-weight="600">Right-click</text><rect x="38" y="44" width="44" height="44" rx="7" fill="#EFEEE8" stroke="#DC2626" stroke-dasharray="4 3"/><text x="60" y="114" text-anchor="middle" fill="#9F0712" font-family="IBM Plex Mono">+1 straight</text><text x="60" y="134" text-anchor="middle" fill="#52525B">takes it back</text></g></svg>`,
+  run: `<svg width="420" height="160" viewBox="0 0 420 160"><rect x="150" y="50" width="120" height="40" rx="8" fill="#18181B"/><text x="210" y="76" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">Run</text><text x="210" y="122" text-anchor="middle" font-size="12.5" fill="#52525B">Requests move one tile per tick. You can't change the board while it plays.</text><text x="210" y="142" text-anchor="middle" font-size="12.5" fill="#52525B">A failed run costs nothing: go back to planning and fix it.</text></svg>`,
+  outage: (() => { const X = t => 30 + t * 17; let s = ''; for (let t = 0; t <= 22; t += 2) s += `<text x="${X(t)}" y="30" font-size="10" text-anchor="middle" fill="#A1A1AA" font-family="IBM Plex Mono">t${t}</text>`;
+    s += `<rect x="${X(10)}" y="40" width="${X(17) - X(10)}" height="90" fill="#FEF9C3" stroke="#EAB308" stroke-dasharray="3 2"/><text x="${(X(10) + X(17)) / 2}" y="148" font-size="11" text-anchor="middle" fill="#713F12">Sock down t10–t16 → 503</text>`;
+    [[0, 'sock', 9], [4, 'sock', 14], [8, 'sock', 17]].forEach(([a, m, g], i) => { const y = 56 + i * 26; s += `<circle cx="${X(a)}" cy="${y}" r="5" fill="#121214"/><line x1="${X(a)}" y1="${y}" x2="${X(g)}" y2="${y}" stroke="#121214" stroke-width="2" opacity=".45"/>${logoG(g >= 10 && g < 17 ? 'slopus' : 'sock', X(g), y, 8)}<text x="${X(g) + 14}" y="${y + 4}" font-size="10.5" fill="#3F3F46">${g >= 10 && g < 17 ? 'arrives t' + g + ': needs the Virtual model' : 'arrives t' + g + ': direct is fine'}</text>`; });
+    return `<svg width="440" height="160" viewBox="0 0 440 160">${s}</svg>`; })(),
+  vm: `<svg width="420" height="170" viewBox="0 0 420 170"><rect x="150" y="50" width="90" height="70" rx="12" fill="#fff" stroke="#27272A" stroke-width="2" stroke-dasharray="5 4"/>${logoG('sock', 180, 78, 13)}${logoG('slopus', 212, 78, 13)}<text x="195" y="108" text-anchor="middle" font-size="11">sock-backup</text>
+    <path d="M60 85H148" stroke="#27272A" stroke-width="8"/><path d="M242 70l60-30" stroke="#121214" stroke-width="2"/><path d="M242 100l60 30" stroke="#D97757" stroke-width="2" stroke-dasharray="4 3"/>${logoG('sock', 318, 36, 14)}${logoG('slopus', 318, 134, 14)}<text x="340" y="40" font-size="11">Sock $2, normally</text><text x="340" y="138" font-size="11">Slopus $3, while Sock is down</text></svg>`,
+};
+function brief() {
+  if (lvId === 1) return [
+    { art: ART.board, h: 'The board is your gateway', p: 'Requests leave users and need a model. Each request shows which one: <b>Tuna</b> is small and cheap, <b>Sock</b> is medium. Lay links from each user to the right model.' },
+    { art: ART.controls, h: 'Building', p: 'Drag pieces from the <b>Pieces</b> list onto the board. They turn to fit their neighbours. Click to turn one yourself, right-click to take it back.' },
+    { art: ART.run, h: 'Plan, then run', p: 'When every route is laid, press <b>Run</b>.' },
+  ];
+  return [
+    { art: ART.outage, h: 'New: outages', p: 'Sock is <b>down from t10 to t16</b>. A request that <i>reaches</i> Sock in that window fails with <b>503</b>. It\'s when a request arrives that counts, not when it leaves.' },
+    { art: ART.vm, h: 'New: the Virtual model', p: 'sock-backup forwards to Sock, or to Slopus while Sock is down. It keeps every request answered, but Slopus bills $3 a call and your key holds $11.' },
+  ];
+}
+function openBrief() {
+  openTeach(); const b = brief(), s = b[T_.slide];
+  $('overlay').innerHTML = `<div class="modalBg"><div class="brief"><div class="art">${s.art}</div><div class="txt"><div class="sub" style="margin:0 0 4px">Level ${L.id} · ${esc(L.name)}</div><h2>${s.h}</h2><p>${s.p}</p></div>
+    <div class="ft"><div class="dots">${b.map((_, i) => `<i class="${i === T_.slide ? 'on' : ''}"></i>`).join('')}</div><span class="grow"></span>${T_.slide ? '<button class="btn" id="bBack">Back</button>' : ''}<button class="btn pri" id="bNext">${T_.slide === b.length - 1 ? 'Start planning' : 'Next'}</button></div></div></div>`;
+  $('bNext').onclick = () => { if (T_.slide < b.length - 1) { T_.slide++; openBrief(); } else { $('overlay').innerHTML = ''; T_.briefDone = true; closeTeach(); note('briefing dismissed'); renderState(); } };
+  if ($('bBack')) $('bBack').onclick = () => { T_.slide--; openBrief(); };
+  renderState();
+}
+
+// ----- B: coach marks -----
+const routeDone = i => { const r = simulate().final.requests[i]; return r.events.some(e => e.kind === 'generation' || e.kind === 'outage'); };
+function coachSteps() {
+  if (lvId === 1) return [
+    { id: 'drag', at: () => $('part-straight'), tile: [1, 1], k: 'Build', t: 'Requests leave their user and need a model. Drag a <b>straight</b> onto the glowing tile next to Priya.', on: 'drop' },
+    { id: 'route1', at: () => $('model-sock'), k: 'Build', t: 'Priya\'s request needs <b>Sock</b>. Keep laying pieces until her route reaches Sock. Pieces turn to fit as you drop them.', done: () => routeDone(0) },
+    { id: 'route2', at: () => $('model-tuna'), k: 'Build', t: 'Max\'s request needs <b>Tuna</b>, the small one. Lay his route too.', done: () => routeDone(1) },
+    { id: 'run', at: () => $('runBtn'), k: 'Run', t: 'Press <b>Run</b>. The board plays by itself, one tile per tick.', on: 'run' },
+  ];
+  return [
+    { id: 'outage', at: () => $('outTag'), k: 'New: outages', t: 'Sock is <b>down from t10 to t16</b>. A request that reaches Sock in that window gets <b>503</b>.', next: true },
+    { id: 'vm', at: () => $('vm'), k: 'New: the Virtual model', t: 'sock-backup calls Sock, or <b>Slopus ($3)</b> while Sock is down. Your key holds $11, so it can\'t take every medium request.', next: true },
+    { id: 'ticks', at: () => $('queuePane'), k: 'Timing', t: 'Requests leave at these ticks and move <b>one tile per tick</b>. Count the tiles to see when each one reaches Sock.', next: true },
+  ];
+}
+// Just-in-time tips (B): taught the first time a situation calls for the control
+const TIPS = {
+  rotate: { when: ['drop'], test: d => d && portsOf(d.p).some(q => !openSides(d.x, d.y).includes(q)) && openSides(d.x, d.y).length >= 2, t: 'That piece doesn\'t line up. <b>Click</b> it to turn it.' },
+  remove: { when: ['refused', 'out'], t: '<b>Right-click</b> a placed piece to take it back into the list.' },
+  pivot: { when: ['drop'], test: d => d && d.t === 'junction', t: 'A junction sends requests down the solid branch, then swaps. <b>Click the pivot</b> to choose which branch goes first.' },
+  failed: { when: ['failed'], t: 'Read the card: it says what went wrong and why. <b>Back to planning</b> keeps your build.' },
+};
+let tipEl = null;
+function showTip(name, anchor) {
+  if (T_.tipsSeen[name]) return; T_.tipsSeen[name] = true; note('tip: ' + name);
+  const r = (anchor || $('board')).getBoundingClientRect();
+  tipEl = document.createElement('div'); tipEl.className = 'coach'; tipEl.style.left = Math.min(innerWidth - 290, r.left + r.width / 2 - 135) + 'px'; tipEl.style.top = (r.top + 8) + 'px';
+  tipEl.innerHTML = `<div class="k">Tip</div>${TIPS[name].t}<div class="row"><button>OK</button></div>`;
+  tipEl.querySelector('button').onclick = () => { tipEl.remove(); tipEl = null; };
+  document.body.appendChild(tipEl); setTimeout(() => tipEl?.remove(), 6000);
+}
+function tileEl(x, y) { return $('board').querySelector(`[data-t="${x},${y}"]`); }
+function showCoach() {
+  const st = coachSteps()[T_.step]; const ov = $('overlay');
+  if (!st) { ov.innerHTML = ''; closeTeach(); renderState(); return; }
+  if (st.next) openTeach(); else closeTeach();
+  ov.innerHTML = `${st.next ? '<div class="spot" id="spot"></div>' : '<div class="ring" id="ring"></div>'}${st.tile ? '<div class="ring" id="ring2"></div>' : ''}<div class="coach" id="coach"><div class="k">${st.k} · ${T_.step + 1}/${coachSteps().length}</div>${st.t}
+    <div class="row"><button class="sk" id="cSkip">Skip</button>${st.next ? `<button id="cNext">${T_.step === coachSteps().length - 1 ? 'Got it' : 'Next'}</button>` : ''}</div></div>`;
+  $('cSkip').onclick = () => { T_.step = 99; note('coach skipped'); showCoach(); };
+  if ($('cNext')) $('cNext').onclick = () => advanceCoach();
+  positionCoach(); renderState();
+}
+function advanceCoach() { note(`coach: ${coachSteps()[T_.step].id} done`); T_.step++; showCoach(); }
+function positionCoach() {
+  if (variant !== 'B') return; const st = coachSteps()[T_.step], c = $('coach'); if (!st || !c) return;
+  const a = st.at(); if (!a) return; const r = a.getBoundingClientRect();
+  const box = $('spot') || $('ring'); Object.assign(box.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+  if (st.tile && $('ring2')) { const t = tileEl(...st.tile).getBoundingClientRect(); Object.assign($('ring2').style, { left: t.left + 'px', top: t.top + 'px', width: t.width + 'px', height: t.height + 'px' }); }
+  let x = r.right + 14, y = r.top; if (x + 280 > innerWidth) { x = r.left - 284; } if (x < 8) { x = Math.max(8, r.left); y = r.bottom + 14; }
+  c.style.left = x + 'px'; c.style.top = Math.min(innerHeight - 160, Math.max(8, y)) + 'px';
+}
+addEventListener('resize', positionCoach);
+
+// ----- C: blueprint and hints -----
+function blueprint() {
+  if (variant !== 'C' || lvId !== 1 || phase !== 'plan') return [];
+  return L.solutions[0].build.pieces.filter(p => p.y <= 1); // Priya's route only; Max's is the player's to repeat
+}
+const blueprintAt = (x, y) => blueprint().find(p => p.x === x && p.y === y);
+function hints() {
+  return lvId === 1 ? ['Follow the dotted outline from Priya to Sock.', 'Max\'s request is small: route him to Tuna along the bottom, the same way.', 'Curves turn a route. Click a curve to turn it until it joins both neighbours.']
+    : ['Watch the timeline: which medium requests reach Sock while it\'s down (the yellow band)?', 'Only those need the Virtual model. Everything else can go to Sock direct, which is cheaper.', 'Put a junction in front of Sock that sends every second medium request up to sock-backup. Set its pivot so the one inside the window goes up.'];
+}
+function showHint() {
+  const h = hints(); if (T_.hint < h.length) T_.hint++;
+  toast(`Hint ${T_.hint}/${h.length}: ${h[T_.hint - 1]}`); note(`hint ${T_.hint}`); render(false);
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').innerHTML = '', 6000);
+}
+
+// ----- event hook: teaching reacts to what the player does -----
+function hook(ev, d) {
+  if (variant === 'B') {
+    const st = coachSteps()[T_.step];
+    if (st && ((st.on && st.on === ev) || (st.done && st.done()))) { advanceCoach(); while (coachSteps()[T_.step]?.done?.()) advanceCoach(); }
+    for (const [n, tip] of Object.entries(TIPS)) if (tip.when.includes(ev) && (!tip.test || tip.test(d))) { showTip(n, ev === 'failed' ? $('card') : null); break; }
+  }
+}
+$('helpBtn').onclick = () => { if (variant === 'A') { T_.slide = 0; openBrief(); } else if (variant === 'B') { T_.step = 0; T_.tipsSeen = {}; showCoach(); } else showHint(); };
+
+// ============================================================
+// Input: piece list drag, board click / right-click / pivot
+// ============================================================
+function tileFromEvent(e) {
+  const svg = $('board'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.floor((p.x - PAD) / T), Math.floor((p.y - PAD) / T), p];
+}
+document.addEventListener('pointerdown', e => {
+  const part = e.target.closest('[data-part]'); if (!part || phase !== 'plan' || e.button !== 0) return;
+  const t = part.dataset.part; if (left(t) <= 0) { toast(`No ${t}s left. Right-click a placed one to free it.`, true); return hook('out'); }
+  dragging = t; const f = $('partFloat'); f.innerHTML = partTile(t).replace('width="34" height="34"', 'width="56" height="56"'); f.hidden = false; f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px'; e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if (!dragging) return; const f = $('partFloat'); f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px';
+  const [x, y] = tileFromEvent(e); if (!hoverTile || hoverTile[0] !== x || hoverTile[1] !== y) { hoverTile = [x, y]; drawBoard(null); }
+});
+document.addEventListener('pointerup', e => {
+  if (!dragging) return; const t = dragging; dragging = null; $('partFloat').hidden = true; hoverTile = null;
+  const r = $('board').getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const [x, y] = tileFromEvent(e); drop(x, y, t); } else drawBoard(null);
+});
+$('board').addEventListener('click', e => {
+  if (phase !== 'plan') return; const [x, y, p] = tileFromEvent(e); if (!inGrid(x, y)) return;
+  const pc = BUILD.get(key(x, y));
+  if (pc?.kind === 'junction' && Math.hypot(p.x - cx(x), p.y - cy(y)) < 14) return flip(x, y);
+  rotate(x, y);
+});
+$('board').addEventListener('contextmenu', e => { e.preventDefault(); if (phase !== 'plan') return; const [x, y] = tileFromEvent(e); if (inGrid(x, y)) removeAt(x, y); });
+$('runBtn').onclick = () => phase === 'plan' ? startRun() : (cancelAnimationFrame(raf), backToPlan());
+$('resetBtn').onclick = reset;
+
+// ============================================================
+// Prototype switcher
+// ============================================================
+function switchVariant(v) { variant = v; $('pvLabel').innerHTML = `${v} <small style="opacity:.75">(${VARIANTS[v]})</small>`; loadLevel(lvId); syncBar(); }
+function switchLevel(id) { cancelAnimationFrame(raf); loadLevel(id); syncBar(); }
+function syncBar() { document.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', +b.dataset.lv === lvId)); }
+const keys = Object.keys(VARIANTS);
+$('pvPrev').onclick = () => switchVariant(keys[(keys.indexOf(variant) + keys.length - 1) % keys.length]);
+$('pvNext').onclick = () => switchVariant(keys[(keys.indexOf(variant) + 1) % keys.length]);
+document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => switchLevel(+b.dataset.lv));
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key === 'ArrowLeft') $('pvPrev').click(); if (e.key === 'ArrowRight') $('pvNext').click(); });
+switchVariant(variant);
+</script>
+</body>
+</html>
