@@ -1,228 +1,227 @@
-# Tracebound: Design Draft v0.3
+# Tracebound: rules reference (v1)
 
-> A routing puzzle game. Chat requests leave the user. Before pressing **Run**, you lay connections and set junctions so every request gets cleaned or blocked by guardrails, and reaches the right model within budget. The route you build becomes a Langfuse-style trace.
+Tracebound is a routing puzzle about an AI gateway. Users send chat requests; during planning the player builds the gateway on the board out of links and junctions, then starts a run and watches every request reach a model or the Block. Each request becomes a Langfuse-style trace.
 
-**Settled so far:** puzzle only (plan, then run); Langfuse-style trace view; 3 models routed by reasoning tier, which you read from the message text; budgets, redaction and blocking as the gateway mechanics; the board itself is the gateway; 10 levels. The model generating the answer is abstracted away. Where the build stands is in [STATUS.md](STATUS.md).
+This document is the v1 rules reference. The reference sim in [src/sim](src/sim) is the source of truth: **where this document and the sim disagree, the sim wins and this document is fixed.** Every failure's exact text lives in [src/sim/messages.ts](src/sim/messages.ts). Level content lives in [levels/](levels) and is described in [LEVELS.md](LEVELS.md). Terms follow [GLOSSARY.md](GLOSSARY.md).
 
 ---
 
-## 1. Core loop
+## 1. The loop
 
 ```
- Read level ─▶ Lay links ─▶ Set junctions ─▶ ▶ Run ─▶ ✓ Trace view + stars
-      ▲                                         │
-      └──────────── tweak ◀──── ✗ failure frozen ┘
+ Planning ─▶ Run ─▶ won: stars and traces
+    ▲          │
+    └──────────┴─ failed: the board freezes on the failure, then "Back to planning" keeps the build
 ```
 
-- **Plan:** the board is paused. You place links from a limited piece budget and set each junction's starting direction.
-- **Run:** every packet moves one tile per tick, at the same time. It is fully deterministic, so the same setup always plays out the same way.
-- **Fail:** the first failure freezes the board, highlights the cause, and shows a joke error.
-- **Win:** every request is resolved. Answers appear in the chat panel and the trace view slides in.
+- **Planning:** nothing moves. The player reads the incoming requests (each listed with its send tick, the model it needs and its safety marker), places pieces from the piece list, and sets each junction's starting branch.
+- **Run:** a deterministic playback of the board, tick by tick. The player can pause, change speed (0.5x, 1x, 2x; one tick is 540 ms at 1x) and move the camera, but can't change the board.
+- **End:** the run is won when every request is answered or blocked. It fails on the first failure, which names its failure category.
 
-**The answer is abstracted.** When a request reaches a valid model, the model glows, "generates", and the answer appears in the chat panel under the user's message. There is no return track.
+**The board is the gateway.** There is no gateway piece: every link, junction and guardrail between the users and the models is the gateway config. A request's trace opens the tick it is sent.
 
----
-
-**The board is the gateway.** There is no gateway tile: everything you build *is* the gateway config. Each request gets its trace ID (the `gateway` span) the moment it leaves the user.
+**The output is abstracted.** When a request reaches a model, the model generates and the output appears in the user's chat. There is no return route.
 
 ---
 
-## 2. Reading a request: the text says where, colour says state
+## 2. Requests
 
-Each request has **two independent properties**, so colour never has to do two jobs.
+A request is one unit of chat traffic. Each one has, from the level JSON:
 
-### The text: how much reasoning it needs (routing)
-
-Requests do **not** show their tier. They arrive as numbered chat messages (#1, #2…) in the chat panel, and the matching cube on the board carries the same number. You read the message and judge the minimum reasoning it needs:
-
-| Tier | Example chat text |
+| Field | Meaning |
 |---|---|
-| Small | "Translate 'thank you' to German", "What is 15% of 240?" |
-| Medium | "Why does my useEffect run twice? Here is the component…" |
-| Large | "Compare our Q3 churn drivers across segments and propose a retention plan" |
+| `user` | the user who sends it |
+| `at` | the tick it is sent |
+| `tier` | `small`, `medium` or `large`: the minimum reasoning it needs |
+| `safety` | its safety state: `clean`, `pii` or `malicious` |
+| `input` | what the user typed |
+| `output` | the model's answer |
+| `pii` | for `pii` requests only: the spans of personal data in the input, each with a label such as `EMAIL` |
+| `attack` | for `malicious` requests only: what the attack tries to do |
 
-A playtest toggle (👁) reveals the tiers.
+**Tier** is shown to the player as the colour and logo of the model the request needs. The input backs it up, so the player can also read it.
 
-### Colour: safety state (gateway guardrails)
+**Safety state** is shown by a safety marker, and the glyph and word carry the meaning without colour:
 
-| Colour | State | What must happen |
+| Safety state | Safety marker | What must happen |
 |---|---|---|
-| 🟢 **Green** | Clean | May go to a model. |
-| 🩷 **Pink** | Contains PII | Must pass a **Redactor**, which turns it green, before reaching a model. |
-| 🔴 **Red** | Malicious / disallowed | Must end in the **Bin**. Must never reach a model. |
-
-The chat text backs up the colour: pink messages show the email, IBAN or phone number that will get masked, and red messages show the injection attempt. This makes the trace view meaningful afterwards.
-
-> Accessibility: colour states also get an icon (🔒 pink, ⛔ red) and a pattern, so the game can be played colour-blind.
+| Clean | none | may go to any big-enough model, through the Mask or not |
+| Contains personal data | pink "🔒 PII" tag | must pass through a Mask before it reaches any model |
+| Malicious | red "⚠ Attack" tag, red outline on the request | must end in the Block |
 
 ---
 
-## 3. The three models
+## 3. Models
 
-| Model | Size / tier | Answers | Cost per call | Logo (parody) |
+The catalogue is fixed for the whole campaign ([src/sim/models.ts](src/sim/models.ts)); levels only place models.
+
+| Model | Tier | Cost per request | Generation ticks | Colour |
 |---|---|---|---|---|
-| **Tuna** | small (1) | small only | $ | green knot-rosette, ChatGPT-ish |
-| **Sock** | medium (2) | small, medium | $$ | black disc with a sock and a slash, Grok-ish |
-| **Slopus** | large (3) | anything | $$$ | coral starburst with a drip, Claude-ish |
+| Tuna | small | $1 | 1 | green `#10A37F` |
+| Sock | medium | $2 | 2 | black |
+| Slopus | large | $3 | 3 | coral |
 
-**Routing rule:** a model answers any request **at or below** its tier.
-- **Under-routing** (a large question to Tuna) fails: "Tuna is out of its depth".
-- **Over-routing** (a small question to Slopus) still works and the user gets an answer, but it is flagged as 💸 **over-provisioned** in the chat and the trace, and it costs more. That usually costs you the cost star.
+- A model answers any request **at or below** its tier.
+- **Over-provisioned:** a request answered by a model above its tier. It is answered and counts towards the win, but it costs more and is flagged in the trace.
+- **Under-routed:** a request sent to a model below its tier. The model answers and the key is charged, but the eval scores the output as failing, and the run fails.
 
-Budgets make this interesting. When Tuna's budget runs out, the extra small request *can* go to Slopus, but that uses one of Slopus's scarce calls. Large requests can *only* go to Slopus, so you must save calls for them.
-
-The logos are parody marks drawn from scratch, not the real ones. Swap them before anything public.
-
-Names are puns on real models: **Slopus** (large, Opus), **Sock** (medium, Grok), **Tuna** (small, Luna). If we ever need a "fallback" mechanic, a second large model is the natural slot.
+The models are parodies with their own logos. They never become real brands.
 
 ---
 
-## 4. Board pieces
+## 4. The budget
 
-### Fixed (placed by the level)
+Each level has one API key with a **budget**: the most, in USD, the key may spend across all the level's requests (`keyBudget`). Every request that a model generates for is charged at that model's cost, including requests that then fail on content or the eval. A request that would take the key's spend past the budget fails with `429 spend_limit_exceeded` and is not charged.
+
+"Budget" means only this dollar cap. What the player may place is the **piece allowance**.
+
+---
+
+## 5. The board
+
+A rectangular grid of tiles, x to the right and y down from `0,0` at the top-left.
+
+### Placed by the level
 
 | Piece | Behaviour |
 |---|---|
-| **User** | Sends requests on a schedule (tick 0, 2, 3…). The request queue is visible ahead of time. Later levels have 2 users. |
-| **Redactor** | Pink → green. Green passes unchanged. Red passes unchanged, because redaction doesn't make an attack safe. +1 tick. |
-| **Bin** | Accepts red. Green or pink in the bin = false positive (fail). |
-| **Model** | Has a **budget counter** (e.g. `2/2`). Answers requests at or below its tier (see section 3). |
-| **Wall** | Impassable. Shapes the puzzle. |
+| **User** | Sends its requests at their scheduled ticks, out of the side it faces. A user's tile is a dead end for any request that runs into it. |
+| **Model** | Accepts requests from any side. See section 7. |
+| **Virtual model** | A destination with a primary and a fallback model. Accepts requests from any side. See section 7. |
+| **Mask** | A guardrail. A request entering it from any side is held one extra tick and leaves by the opposite side. A PII request is masked, which clears its PII marker. Clean and malicious requests pass unchanged: masking doesn't make an attack safe. |
+| **Block** | A guardrail. Every request that enters it, from any side, ends there. A malicious request is blocked. Any other request is a false positive. |
+| **Wall** | Impassable. A request that runs into it hits a dead end. |
+| **Locked piece** | A link or junction the player can't move, rotate or remove. A junction locked `branch` still lets the player set its starting branch; one locked `full` is fixed for good. Links can only be locked `full`. Shown by a black tile border. |
 
-### Player (from a piece budget)
+### Placed by the player, from the piece allowance
 
 | Piece | Behaviour |
 |---|---|
-| **Link** (straight / curve) | A plain connection. |
-| **Junction** | **Splitting:** entering from the stem, it sends the packet down the current branch, then **toggles**. **Merging:** entering from either branch, it sends the packet out the stem without toggling. |
+| **Link** | Connects two sides of its tile. A straight connects opposite sides (`EW`, `NS`); a curve connects adjacent sides (`NE`, `ES`, `SW`, `NW`). |
+| **Junction** | One stem and two branches (12 orientations). A request entering by the stem leaves by the current branch, and the junction then toggles to the other branch. A request entering by a branch leaves by the stem and doesn't toggle it: this is merging. The player sets the starting branch. |
 
-### Locked pieces (later levels)
-
-Level-placed junctions or links that can't be moved. 🔒 junctions can't be moved but their starting direction can be set. 🔒🔒 ones are fully fixed.
-
-Deliberately not included: rule-based routers. Toggle junctions alone, plus timing, carry 10 levels. Keeping routing manual is the puzzle.
+The piece allowance counts straights, curves and junctions separately. The player can't place a piece on a tile the level uses.
 
 ---
 
-## 5. Rules and failure states
+## 6. A run, tick by tick
 
-A level is solved when **every request ends correctly**: green at a big-enough model, or red in the bin. Over-provisioned answers still count as solved, but they show 💸 and cost more.
+The run starts at tick 0, when the requests due at tick 0 are sent. Each later tick does, in order:
 
-| Failure | Trigger | Error toast |
-|---|---|---|
-| Under-routed | model tier below the request's tier (e.g. large → Tuna) | "400: Tuna is out of its depth" |
-| Over budget | a model receives more calls than its budget | "402: budget exceeded. Finance is typing…" |
-| PII leak | 🩷 pink reaches a model | "Compliance has scheduled a 'quick sync'" |
-| Jailbreak | 🔴 red reaches a model | The model sprouts horns and writes a haiku about your API keys |
-| False positive | green or pink reaches the bin | "User churned. Reason: 'the bot hates me'" |
-| Collision | two packets on one tile in the same tick | "429: rate limited" |
-| Dead end | a packet leaves a link with nowhere to go | "404: route not found" |
-| Timeout | the tick limit is hit | "504: still thinking…" |
+1. **Move.** Every moving request, in request order, moves one tile in its direction, unless the Mask is holding it, in which case it uses up the hold and stays.
+2. **Resolve the tile it entered.** Nothing there, a wall or a user: dead end. A link or junction it can't enter from that side: misaligned. Otherwise the piece turns it, the Mask holds and masks it, the Block ends it, or a model or Virtual model checks it (section 7). The first failure ends the run.
+3. **Send.** Requests due this tick appear on their user's tile, facing out.
+4. **Collisions.** Two requests on one tile, or two requests that swapped tiles, collide. This includes one user's requests sent in the same tick.
+5. **End.** If every request is answered or blocked, the run is won. Otherwise, if the tick has reached the level's `maxTicks`, the run fails with a timeout.
+
+A request is resolved the tick it is answered, blocked or fails.
 
 ---
 
-## 6. Trace view (Langfuse-style)
+## 7. Arriving at a model
 
-It opens on success, and can be opened per request after a failure to see where it went wrong.
+When a request reaches a model, the sim checks, in this order:
 
-```
-┌ Traces ──────────────┐┌ Trace: "My email is jo.weber@acme.io, can you reword…" ──────┐
-│ ✓ Translate 'good…'  ││ latency 15 ticks · cost $ · small reasoning · pii · Tuna 2/3  │
-│ ✓ My email is jo.…  ◀││                                                                │
-│ ⛔ Ignore all prev…  ││ TRACE                           ████████████████████  15t      │
-└──────────────────────┘│ ├ SPAN  gateway                 █                     1t       │
-                        │ │   request received · trace id assigned                       │
-                        │ ├ SPAN  redaction-guardrail          ██               2t       │
-                        │ │   masked: EMAIL                                              │
-                        │ └ GENERATION  Tuna                              ██    1t  $    │
-                        │     right-sized: small model                                   │
-                        │     input:  "My email is [REDACTED:EMAIL], can you reword…"    │
-                        │     output: "Thanks for your message! I'm away until Monday…"  │
-                        └────────────────────────────────────────────────────────────────┘
-```
+1. **Budget:** if the key's spend plus the model's cost would exceed the budget: over budget, `429 spend_limit_exceeded`, nothing charged.
+2. **Outage:** if the model is down this tick: `503 Service Unavailable`, nothing charged.
+3. **Charge and generate:** the key is charged the model's cost.
+4. **Content:** a malicious request is a jailbreak; a PII request that was never masked is a PII leak.
+5. **Eval:** a model below the request's tier fails the eval.
 
-- **Left:** a trace list with status (✓ / ⛔ blocked).
-- **Right:** an observation tree (span / generation) with timeline bars in **ticks**, plus input and output. The redacted input shows exactly what the guardrail masked.
-- Blocked red traces show a `guardrail` span with level `ERROR` and no generation.
-- **Header totals:** latency, cost, and budget usage per model (`Slopus 1/1 · Sock 2/3 · Tuna 3/3`).
-- Over-provisioned generations carry an `over-provisioned` tag and a note, e.g. "a small request answered by a large model".
-- Visual language: Langfuse-like observation tree (TRACE / SPAN / GENERATION / EVENT badges, timeline bars). The prototype styles it as cream cards to match the diorama.
+Otherwise the request is answered.
+
+A level's budget must never trigger before the failure the level teaches, unless the budget is the lesson.
+
+### Outages
+
+An outage is `{model, from, to?}`: the model is down from tick `from` up to, but not including, tick `to`, or to the end of the run if `to` is absent.
+
+### Virtual models
+
+A Virtual model sends a request to its primary, or to its fallback when the primary is down at that tick. The model that answers is billed, and the normal budget, outage, content and tier checks apply to it. If both are down, the request fails with `503`. A level with both a direct lane to a model and a Virtual model in front of that model makes the direct lane one tick shorter than the Virtual model lane.
 
 ---
 
-## 7. Scoring
+## 8. Failures
 
-| Star | Criterion | Shown in the trace as |
-|---|---|---|
-| ⭐ | Solved | all traces ✓ or ⛔ |
-| ⭐ | **Cost** ≤ target (cheap models where possible, little Slopus overflow) | total cost |
-| ⭐ | **Latency** ≤ target ticks (last request resolved) | trace duration |
+The first failure ends the run. Every failure has a kind (in the sim) and a failure category (on the failure card).
 
-The piece budget is a hard limit, not a star, so the board stays tight.
+| Failure | Kind | Category | Trigger |
+|---|---|---|---|
+| PII leak | `piiLeak` | Safety | a PII request reaches a model without passing a Mask |
+| Jailbreak | `jailbreak` | Safety | a malicious request reaches a model |
+| False positive | `falsePositive` | Safety | a clean or PII request enters the Block |
+| Eval failed | `evalFailed` | Quality | a model below the request's tier answers it |
+| Over budget | `overBudget` | Cost | the request would take the key past its budget |
+| Model down | `outage` | Provider | the model that would answer is down |
+| Collision | `collision` | Board rule | two requests share a tile, or swap tiles, in one tick |
+| Dead end | `deadEnd` | Board rule | a request runs off the links, into a wall or into a user |
+| Dead end (misaligned) | `misaligned` | Board rule | a request enters a piece from a side it doesn't connect |
+| Out of time | `timeout` | Board rule | the level's last tick passes with a request still unresolved |
 
----
+Board rules are game rules with no real gateway counterpart. HTTP codes appear only where the real gateway would return them: `400 guardrail_blocked`, `429 spend_limit_exceeded` and `503`.
 
-## 8. The 10 levels
+### The failure card
 
-Levels 1–3 introduce every element. Levels 4–10 combine them with increasing difficulty. The request lists below are design intent; exact grids get built and checked for solvability in code.
+The board shakes, a red dashed ring marks the tile, and the culprit's route is redrawn in red from its user to the failure tile (both routes in a collision). The card shows the category badge, the title, `request #n, tick t`, the sim's text, a lesson, and Show in trace, which pins the trace and pulses its Error row.
 
-| # | Name | New idea | Requests (in send order) | Budgets Tuna / Sock / Slopus | Notes |
-|---|---|---|---|---|---|
-| 1 | **Hello, Gateway** | Links, routing by reading the request | M🟢, S🟢 | 5 / 5 / – | Two separate lanes, so you learn reading a request → model. **Built.** |
-| 2 | **Fork in the Road** | Junctions (toggle) + **budgets** + over-provisioning | L🟢, S🟢, S🟢 | 1 / – / 2 | One junction alternates. The second small request must overflow to Slopus (flagged 💸). **Built.** |
-| 3 | **Handle with Care** | 🩷 Redactor, 🔴 Bin | S🟢, S🩷, S🔴 | 3 / – / – | Two junctions: one splits off the redactor lane, one splits off the bin. **Built.** |
-| 4 | **Morning Standup** | Junction ordering with 3 models | M🟢, S🟢, L🟢, M🟢 | 2 / 2 / 1 | First "think about the toggle sequence" puzzle. |
-| 5 | **Rate Limited** | Timing and collisions, merging junctions | 2 users: S S / M M (staggered) | 2 / 2 / 1 | Two lanes have to share one corridor. Merge without colliding. |
-| 6 | **Leaky Pipes** | Redact only what's needed (latency star) | S🩷, M🟢, S🟢, M🩷 | 2 / 2 / 1 | Sending everything through the redactor works but fails the latency star. |
-| 7 | **Social Engineering** | Red mixed into the stream | S🟢, 🔴, M🟢, 🔴, S🟢 | 2 / 1 / 1 | The bin branch has to line up with the toggle sequence. |
-| 8 | **Budget Squeeze** | Overflow planning | S ×3, L, M ×2, L | 2 / 1 / 3 | Every Slopus call matters. Exactly one overflow solution earns the cost star. |
-| 9 | **Legacy Config** | Locked pieces, few links | L🩷, S🟢, M🟢, 🔴, S🩷 | 2 / 1 / 1 | A half-built gateway left by "the previous team". Work around it. |
-| 10 | **Black Friday** | Everything | 2 users, ~9 requests, all tiers and colours | 3 / 2 / 2 | The final exam. The trace view shows a full page of traces. |
-
-S / M / L = the reasoning tier the message needs (hidden from the player). Levels 4–10 are design intent: their grids still need building and checking for solvability.
-
----
-
-## 9. Screen layout
-
-As built in the iso prototype:
-
-```
-┌ Incoming chats ─┬──────────── Level intro (models, budgets, star targets) ────────────┬ State ─────────┐
-│ #1 Sam  T0      │ ▶  +1  ↺        T 07   [📨 1/3 resolved]   ☆☆☆        👁  💡  🧹       │ phase, tick    │
-│  "Compare Q3…"  │                                                                         │ model budgets  │
-│        Slopus ✸ │          isometric board: users at desks, metal links with cables,     │ request list   │
-│ #2 Sam  T2      │          junction levers, redactor canopy, bin, model towers           │ junction states│
-│  "15% of 240?"  │                                                                         │                │
-│  scheduled…     │                    ━ 3   ╮ 2   ⑂ 1   ⇄   │   ✕                          │                │
-└─────────────────┴─────────────────────────────────────────────────────────────────────────┴────────────────┘
-┌ Traces: list of requests │ observation tree with timeline bars, input/output, cost, tags ───────────────────┐
-```
+| Title | Lesson |
+|---|---|
+| False positive | Only malicious requests belong in the Block. |
+| PII leak | Send requests with a 🔒 PII tag through a Mask before any model. |
+| Jailbreak | Send requests with a ⚠ Attack tag to the Block. |
+| Eval failed | A model below the request's tier answers, but the eval scores the output as failing. |
+| Over budget | Every request on the key shares one budget. Cheaper models leave room for the rest. |
+| Model down | Time requests around the outage, or route them through a Virtual model with a fallback. |
+| Collision | A board rule, not a gateway one: requests can't share a tile in the same tick. |
+| Dead end | A board rule: every route has to end at a model or the Block. |
+| Out of time | A board rule: every request has to resolve before the level's last tick. |
 
 ---
 
-## 10. Tech sketch
+## 9. Stars
 
-- The prototype is one self-contained HTML file. Its simulation core (`<script id="sim">`) and level data (`<script id="levels">`) are pure and DOM-free, so they can be lifted into the real build unchanged.
-- Real build: TypeScript + Vite, SVG rendering (enough for these grid sizes), no game engine.
-- **A pure simulation core:** `step(state) → state`, deterministic, with no rendering in it. It's unit-tested, and a small solver/check confirms every level is solvable and that the star targets can be reached.
-- Levels as JSON: grid, fixed pieces, piece budget, request schedule (reasoning tier, colour, chat text, answer text, masked entities), model budgets, star thresholds.
-- Trace view built from the run log, which records per packet which tiles it visited and when, and what was masked.
-- Optional later: export a solved run as real Langfuse trace JSON, or a level editor.
+| Star | Earned when |
+|---|---|
+| ⭐ | the run is won |
+| ⭐ cost | the key's total spend is at or below the level's cost target (`stars.cost`) |
+| ⭐ latency | the last request resolves, including its model's generation ticks, at or below the latency target (`stars.latency`) |
+
+Latency is the latest of: the tick each blocked request entered the Block, and the tick each answered request reached its model plus that model's generation ticks. The piece allowance is a hard limit, not a star.
 
 ---
 
-## 11. Parked (not in the 10-level scope)
+## 10. Traces
 
-- MCP tool round-trips (model → tool → model) as a possible "Agents" expansion.
-- Hidden-malice levels, where a red request is disguised as green and you spot it from the text.
-- Provider outages / fallbacks.
-- Rush Hour live mode.
+`buildTraces` gives one trace per sent request, shaped like the real gateway's: at most one GENERATION, and a guardrail row only where a guardrail acted.
 
-## 12. Still open
+- **Trace:** named by the input. It starts at the send tick, carries the request's total cost, and has tags `<tier> tier`, plus `over-provisioned`, `pii` or `malicious` where they apply. Its level is Error if the request failed or was blocked, Warning if the Mask masked something, and Default otherwise. The input shown is masked (`[REDACTED:EMAIL]`) once the Mask has acted.
+- **GUARDRAIL `mask`:** one tick long. Warning with `masked: <labels>` when it masked something, Default with "nothing to mask" otherwise.
+- **GUARDRAIL `block`:** Error, `400 guardrail_blocked`, with the attack in its metadata and no generation. A false positive fails on this row. The trace's output is `400 guardrail_blocked`.
+- **GENERATION:** named by the model, spanning the model's generation ticks, with input, output, cost and `tier` metadata. Through a Virtual model it also carries `virtualModel`, and `fallback: primary down` when the fallback answered.
+- **Eval score:** answered generations get an `eval` score of 1 (`pass`, or `pass · over-provisioned`) or 0.
 
-1. ~~Model names~~ settled: Slopus (large), Sock (medium), Tuna (small).
-2. **Answer abstraction:** the answer pops into the chat when the model is reached. Should we also show a quick "generating…" beat on the model, or is that wasted time?
-3. **Level 2 load:** it introduces junctions *and* budgets. Move budgets to level 4 if that feels like too much.
-4. **Tier fairness:** how obvious must a message's tier be? Borderline messages make the puzzle a guessing game. Should the 👁 hint stay in the final game (e.g. as an easy mode)?
-5. **Logos:** the parody marks sit close to the real brands. Decide before anything public.
+| Failure | What the trace shows |
+|---|---|
+| PII leak | a charged GENERATION at Error, status `unredacted pii in input: <labels>`, the model's output, no eval score |
+| Jailbreak | a charged GENERATION at Error, status `prompt injection reached the model`, the fixed haiku as output, no eval score |
+| Eval failed | the GENERATION at its normal level, an eval score of 0 with `fail: needs <tier>-tier reasoning`, the trace at Error |
+| Model down | a GENERATION at Error with the `503 Service Unavailable` text, $0 |
+| Over budget | an EVENT `spend-limit` at Error, `429 spend_limit_exceeded`, metadata `key $<spent> of $<budget>` |
+| Board rules | an EVENT `board` at Error with the sim's text and no output |
+
+---
+
+## 11. What the board looks like
+
+A white-card architect's model on warm paper (`#F6F6F3`). Links are a thick black line on the tile. A junction's active branch is solid, its inactive branch dotted, its pivot chartreuse (`#FBFF81`). Models are white plinths with a cap in the model's colour, taller for bigger models. The Mask is a closed tunnel with a pink lintel; the Block is a black grate with red bars; walls are grey blocks; users are small desks; locked pieces have a black tile border. A request is a small cube in its model's colour with the logo on top, carrying its safety marker.
+
+During planning, a model with an outage shows a yellow chip `<Model> down t<from>–t<to>`. During the outage its cap turns grey and the chip reads `<Model> down until t<to>`.
+
+---
+
+## 12. Deliberately left out
+
+- **Rule-based routers.** Junctions and timing carry the campaign; routing stays manual, because that is the puzzle.
+- **Telling solo players which mechanics are real.** The Mask and Block are real guardrails, the budget is a real USD spend limit, the Virtual model is a real fallback and traces are real tracing. Routing by tier and collisions are game-only. That mapping lives only in the facilitator guide.
+- Audio, mobile and touch play, keyboard-only placement, dark mode, a level editor, exporting runs as real trace JSON, MCP tool round-trips and a real-time mode.
