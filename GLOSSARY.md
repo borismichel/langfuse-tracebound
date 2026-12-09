@@ -5,7 +5,7 @@ A routing puzzle that teaches how an AI gateway handles chat traffic. The player
 ## Requests
 
 **Request**:
-One unit of chat traffic that travels across the board from a user to a model or the bin.
+One unit of chat traffic that travels across the board from a user to a model or the Block.
 _Avoid_: Packet, message, call
 
 **Input**:
@@ -23,6 +23,10 @@ _Avoid_: Type, shape, difficulty
 **Safety state**:
 Whether a request is clean, contains personal data, or is malicious. Clean requests carry no marker; the other two carry a safety marker.
 _Avoid_: Status, flag
+
+**Safety marker**:
+The tag a request carries to show its safety state: a pink 🔒 PII tag, or a red ⚠ Attack tag with a red outline on the request.
+_Avoid_: Badge, label, colour
 
 ## The board
 
@@ -42,13 +46,21 @@ _Avoid_: Track, rail, cable, wire
 A piece with one stem and two branches that alternates which branch it sends requests down.
 _Avoid_: Switch, router, splitter
 
+**Locked piece**:
+A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed.
+_Avoid_: Fixed piece, legacy piece
+
+**Collision**:
+Two requests on the same tile in the same tick. A failure, and a rule of the board rather than of the gateway.
+_Avoid_: Rate limit, conflict
+
 **Redactor**:
-A guardrail that masks personal data in a pink request, turning it green.
+A guardrail that masks personal data in a request, clearing its PII marker.
 _Avoid_: Masker, PII filter, sanitiser
 
-**Bin**:
-The only correct destination for a red request.
-_Avoid_: Trash, blocklist, guardrail sink
+**Block**:
+A guardrail that blocks requests. The only correct destination for a malicious request.
+_Avoid_: Bin, trash, blocklist, guardrail sink
 
 **User**:
 A person on the board who sends requests on a schedule.
@@ -61,21 +73,37 @@ A destination that answers requests up to its own tier: Tuna (small), Sock (medi
 _Avoid_: Provider, target, LLM
 
 **Budget**:
-The number of calls a model may take in one level.
-_Avoid_: Quota, rate limit, capacity
+The most, in dollars, that a level's API key may spend across all its requests. Going over is a failure.
+_Avoid_: Quota, rate limit, capacity, call count
+
+**Outage**:
+A stretch of ticks during which a model is down and fails any request that reaches it.
+_Avoid_: Downtime, incident
+
+**Virtual model**:
+A piece placed by the level that sends each request to its primary model, or to its fallback model while the primary has an outage.
+_Avoid_: Fallback router, failover
 
 **Over-provisioned**:
 A request answered by a model above its tier. Allowed, but flagged and more costly.
 _Avoid_: Overkill, overflow, wrong model
 
 **Under-routed**:
-A request sent to a model below its tier. A failure.
+A request sent to a model below its tier. The model answers, but an eval scores the output as failing, and the run fails.
 _Avoid_: Wrong model, underpowered
+
+**Eval**:
+A score on a trace that judges whether a model's output was good enough.
+_Avoid_: Check, grade, test
 
 ## Runs and results
 
+**Planning**:
+The phase before a run, in which the player reads the incoming requests and builds the board. Nothing moves.
+_Avoid_: Setup, build mode, edit mode
+
 **Run**:
-One deterministic playback of the player's board, tick by tick, until every request resolves or something fails.
+One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
 
 **Tick**:
@@ -83,5 +111,5 @@ One step of a run, in which every request moves one tile.
 _Avoid_: Turn, frame, step
 
 **Trace**:
-The Langfuse-style record of one request's path through a run: its spans, generation, input, output and cost.
+The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path

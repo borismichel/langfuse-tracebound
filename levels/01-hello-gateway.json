@@ -1,0 +1,190 @@
+{
+  "id": 1,
+  "name": "Hello, Gateway",
+  "intro": "Two people send their first messages. Each request shows the model it needs. <b>Tuna</b> is small and cheap, <b>Sock</b> is medium. A bigger model can always answer a smaller request (that's over-provisioning, and it costs you), but a small model can't answer a harder one.",
+  "goal": "New: links. The whole board is your gateway.",
+  "grid": {
+    "w": 9,
+    "h": 5
+  },
+  "maxTicks": 30,
+  "keyBudget": 15,
+  "pieces": {
+    "straight": 13,
+    "curve": 5,
+    "junction": 0
+  },
+  "users": [
+    {
+      "id": "priya",
+      "name": "Priya",
+      "x": 0,
+      "y": 1,
+      "facing": "E"
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "sock",
+      "x": 8,
+      "y": 0
+    },
+    {
+      "model": "tuna",
+      "x": 8,
+      "y": 4
+    }
+  ],
+  "walls": [
+    {
+      "x": 6,
+      "y": 2
+    },
+    {
+      "x": 7,
+      "y": 2
+    },
+    {
+      "x": 8,
+      "y": 2
+    }
+  ],
+  "requests": [
+    {
+      "user": "priya",
+      "at": 0,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Why does my useEffect run twice? Here is the component…",
+      "output": "React Strict Mode double-invokes effects in development. Add a cleanup function and it behaves."
+    },
+    {
+      "user": "max",
+      "at": 1,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Translate 'thank you' to German",
+      "output": "Danke!"
+    }
+  ],
+  "stars": {
+    "cost": 3,
+    "latency": 11
+  },
+  "solutions": [
+    {
+      "name": "intended",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 0,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 4,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,639 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tracebound.local/levels/schema.json",
+  "title": "Level",
+  "description": "One Tracebound level. Coordinates are tiles, x to the right and y down, from 0,0 at the top-left. Ticks count from 0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "intro",
+    "goal",
+    "grid",
+    "maxTicks",
+    "keyBudget",
+    "pieces",
+    "users",
+    "models",
+    "requests",
+    "stars",
+    "solutions"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Level number in the campaign, 1–10."
+    },
+    "name": {
+      "type": "string"
+    },
+    "intro": {
+      "type": "string",
+      "description": "Intro copy shown before planning. May contain <b> tags."
+    },
+    "goal": {
+      "type": "string",
+      "description": "One line: what is new in this level."
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "w",
+        "h"
+      ],
+      "properties": {
+        "w": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "maxTicks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The run fails with a timeout if requests are still unresolved at this tick."
+    },
+    "keyBudget": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "USD cap on the level's API key, shared by every user. A request that would take total spend past it fails with 429 spend_limit_exceeded."
+    },
+    "pieces": {
+      "type": "object",
+      "description": "The player's piece budget. A hard limit, not a star.",
+      "additionalProperties": false,
+      "required": [
+        "straight",
+        "curve",
+        "junction"
+      ],
+      "properties": {
+        "straight": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "curve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "junction": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "users": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/User"
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ModelPlacement"
+      }
+    },
+    "virtualModels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/VirtualModel"
+      }
+    },
+    "guardrails": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Guardrail"
+      }
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Tile"
+      }
+    },
+    "locked": {
+      "type": "array",
+      "description": "Locked pieces placed by the level.",
+      "items": {
+        "$ref": "#/definitions/LockedPiece"
+      }
+    },
+    "outages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Outage"
+      }
+    },
+    "requests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/Request"
+      }
+    },
+    "stars": {
+      "type": "object",
+      "description": "Star targets. Winning earns the first star; each target met earns one more. The cost target must sit below keyBudget.",
+      "additionalProperties": false,
+      "required": [
+        "cost",
+        "latency"
+      ],
+      "properties": {
+        "cost": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Total USD spend at or below this earns the cost star."
+        },
+        "latency": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tick at which the last request resolves (including generation time), at or below this earns the latency star."
+        }
+      }
+    },
+    "solutions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Reference builds. Every one must win and earn the stars it lists; together they must earn both cost and latency. The first is the intended solution. Stripped from the shipped game.",
+      "items": {
+        "$ref": "#/definitions/Solution"
+      }
+    },
+    "pressure": {
+      "type": "array",
+      "description": "Naive builds the level is designed to punish, with the result each must get. Proves the brief's pressure holds.",
+      "items": {
+        "$ref": "#/definitions/PressureBuild"
+      }
+    }
+  },
+  "definitions": {
+    "Side": {
+      "type": "string",
+      "enum": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "ModelId": {
+      "type": "string",
+      "enum": [
+        "tuna",
+        "sock",
+        "slopus"
+      ]
+    },
+    "Tier": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ]
+    },
+    "Tile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "facing"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "facing": {
+          "$ref": "#/definitions/Side",
+          "description": "The side the user's requests leave by."
+        }
+      }
+    },
+    "ModelPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/definitions/ModelId"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "VirtualModel": {
+      "type": "object",
+      "description": "A level-placed destination that forwards each request to its primary model, or to its fallback while the primary has an outage. The primary and fallback need not be on the board.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "primary",
+        "fallback"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primary": {
+          "$ref": "#/definitions/ModelId"
+        },
+        "fallback": {
+          "$ref": "#/definitions/ModelId"
+        }
+      }
+    },
+    "Guardrail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "redactor",
+            "block"
+          ]
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Link": {
+      "type": "object",
+      "description": "A straight (NS, EW) or curved (NE, ES, SW, NW) link, named by the two sides it connects in N-E-S-W order.",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "sides"
+      ],
+      "properties": {
+        "kind": {
+          "const": "link"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sides": {
+          "type": "string",
+          "enum": [
+            "NS",
+            "EW",
+            "NE",
+            "ES",
+            "SW",
+            "NW"
+          ]
+        }
+      }
+    },
+    "Junction": {
+      "type": "object",
+      "description": "A junction. A request entering by the stem leaves by the current branch, then the junction switches. A request entering by either branch leaves by the stem and does not switch it.",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "stem",
+        "branches",
+        "branch"
+      ],
+      "properties": {
+        "kind": {
+          "const": "junction"
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stem": {
+          "$ref": "#/definitions/Side"
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Side"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "branch": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ],
+          "description": "Index into branches of the starting branch."
+        }
+      }
+    },
+    "Piece": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/Link"
+        },
+        {
+          "$ref": "#/definitions/Junction"
+        }
+      ]
+    },
+    "LockedPiece": {
+      "type": "object",
+      "description": "A link or junction the player can't move. lock \"branch\" (🔒) lets the player set a junction's starting branch; \"full\" (🔒🔒) fixes everything.",
+      "additionalProperties": false,
+      "required": [
+        "lock",
+        "piece"
+      ],
+      "properties": {
+        "lock": {
+          "type": "string",
+          "enum": [
+            "branch",
+            "full"
+          ]
+        },
+        "piece": {
+          "$ref": "#/definitions/Piece"
+        }
+      }
+    },
+    "Outage": {
+      "type": "object",
+      "description": "A model is down from tick `from` until tick `to` (exclusive), or to the end of the run if `to` is absent. A request reaching it fails with 503 unless a Virtual model fails it over.",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "from"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/definitions/ModelId"
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "PiiSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "label"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact substring of the input that the Redactor masks."
+        },
+        "label": {
+          "type": "string",
+          "description": "Entity type, e.g. EMAIL; masked as [REDACTED:<label>]."
+        }
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user",
+        "at",
+        "tier",
+        "safety",
+        "input",
+        "output"
+      ],
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "Id of the sending user."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tick the request is sent."
+        },
+        "tier": {
+          "$ref": "#/definitions/Tier"
+        },
+        "safety": {
+          "type": "string",
+          "enum": [
+            "clean",
+            "pii",
+            "malicious"
+          ]
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string",
+          "description": "The model's answer. Empty for malicious requests."
+        },
+        "pii": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/PiiSpan"
+          },
+          "description": "Required when safety is pii, and only then."
+        },
+        "attack": {
+          "type": "string",
+          "description": "Kind of attack, e.g. prompt injection. Required when safety is malicious, and only then."
+        }
+      }
+    },
+    "Build": {
+      "type": "object",
+      "description": "What the player places: pieces on empty tiles, and starting branches for 🔒 junctions keyed by tile.",
+      "additionalProperties": false,
+      "required": [
+        "pieces"
+      ],
+      "properties": {
+        "pieces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Piece"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "branch"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "branch": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "Solution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "earns",
+        "build"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "earns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "cost",
+              "latency"
+            ]
+          }
+        },
+        "build": {
+          "$ref": "#/definitions/Build"
+        }
+      }
+    },
+    "PressureBuild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "expect",
+        "build"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "expect": {
+          "type": "string",
+          "description": "fail:<FailureKind> to require that failure, or miss-cost / miss-latency to require a win without that star.",
+          "pattern": "^(fail:[a-zA-Z]+|miss-cost|miss-latency)$"
+        },
+        "build": {
+          "$ref": "#/definitions/Build"
+        }
+      }
+    }
+  }
+}

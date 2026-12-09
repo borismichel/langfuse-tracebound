@@ -1,0 +1,152 @@
+{
+  "id": 2,
+  "name": "Fork in the Road",
+  "intro": "One user, three requests, and only one way out. A <b>junction</b> sends each request down its current branch, then <b>switches</b>. <b>Slopus</b> can answer anything, but it's expensive, and the key has a <b>budget</b>.",
+  "goal": "New: junctions, the key budget, over-provisioning.",
+  "grid": {
+    "w": 9,
+    "h": 5
+  },
+  "maxTicks": 30,
+  "keyBudget": 7,
+  "pieces": {
+    "straight": 9,
+    "curve": 3,
+    "junction": 1
+  },
+  "users": [
+    {
+      "id": "sam",
+      "name": "Sam",
+      "x": 0,
+      "y": 2,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "slopus",
+      "x": 8,
+      "y": 1
+    },
+    {
+      "model": "tuna",
+      "x": 8,
+      "y": 3
+    }
+  ],
+  "requests": [
+    {
+      "user": "sam",
+      "at": 0,
+      "tier": "large",
+      "safety": "clean",
+      "input": "Compare our Q3 churn drivers across segments and propose a retention plan with trade-offs",
+      "output": "Three drivers stand out: onboarding drop-off, pricing confusion, and support wait times. Here is a plan…"
+    },
+    {
+      "user": "sam",
+      "at": 2,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's 15% of 240?",
+      "output": "36"
+    },
+    {
+      "user": "sam",
+      "at": 4,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Translate 'good morning' to Spanish",
+      "output": "¡Buenos días!"
+    }
+  ],
+  "stars": {
+    "cost": 7,
+    "latency": 16
+  },
+  "solutions": [
+    {
+      "name": "intended",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 5,
+            "y": 2,
+            "stem": "W",
+            "branches": [
+              "N",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}
