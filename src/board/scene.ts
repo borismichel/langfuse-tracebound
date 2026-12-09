@@ -11,6 +11,7 @@ import { projection, type Camera, type Point, type Projection } from './camera.t
 /** A side of a tile: 0 N, 1 E, 2 S, 3 W. */
 export type Dir = 0 | 1 | 2 | 3;
 const SIDE_DIR: Record<Side, Dir> = { N: 0, E: 1, S: 2, W: 3 };
+const LETTER: readonly Side[] = ['N', 'E', 'S', 'W'];
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 const opp = (d: Dir) => ((d + 2) % 4) as Dir;
 export const tileKey = (x: number, y: number) => `${x},${y}`;
@@ -289,7 +290,9 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
       flatSvg += `<g data-tile="${key}" data-kind="empty">${g.prism(x + IN, x + 1 - IN, y + IN, y + 1 - IN, 0, EZ, { t: '#F6F6F3', l: '#D6D6CF', r: '#E5E5E1' }, 'stroke="#D6D6CF" stroke-width=".7" stroke-linejoin="round"')}</g>`;
       continue;
     }
-    const extra = (c.kind === 'model' ? ` data-model="${c.model}"` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '');
+    const extra = (c.kind === 'model' ? ` data-model="${c.model}"` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '')
+      + (c.kind === 'link' ? ` data-sides="${[...c.sides].sort().map(d => LETTER[d]).join('')}"` : '')
+      + (c.kind === 'junction' ? ` data-stem="${LETTER[c.stem]}" data-branch="${LETTER[c.branches[c.branch]]}"` : '');
     flatSvg += `<g data-tile="${key}" data-kind="${c.kind}"${extra}>${c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)}</g>`;
     // Requests inside the Mask's tunnel are drawn between its walls, so the tunnel hides them.
     const inside = c.kind === 'mask' ? reqs.filter(q => q.key === key) : [];
@@ -305,7 +308,7 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
   for (const m of s.marks) {
     const ring: Point[] = [];
     for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; ring.push(g.P(m.x + .5 + Math.cos(a) * .42, m.y + .5 + Math.sin(a) * .42, TZ)); }
-    labels += `<polygon points="${pts(ring)}" fill="none" stroke="${m.colour}" stroke-width="3"/>`;
+    labels += `<polygon data-mark="${tileKey(m.x, m.y)}" points="${pts(ring)}" fill="none" stroke="${m.colour}" stroke-width="3" pointer-events="none"/>`;
   }
   for (const q of reqs) {
     if (q.key !== '') items.push({ depth: pr.depth(q.r.x, q.r.y) + .01, svg: q.svg });

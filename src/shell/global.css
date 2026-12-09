@@ -82,4 +82,5 @@ button { font: inherit; color: inherit; }
 .request-input { margin: 0; line-height: 1.4; }
 
 .board-slot { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #f6f6f3; }
+.board-host { position: absolute; inset: 0; }
 .trace-panel { border-left: 1px solid var(--line); overflow-y: auto; }

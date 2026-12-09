@@ -1,8 +1,11 @@
 // A level inside the Langfuse product chrome, in planning: the campaign sidebar, the top bar
 // chips, the incoming-request panel, the board slot and the trace panel.
+import { useState } from 'preact/hooks';
+import type { Board } from '../../board/board.ts';
 import type { Outage } from '../../sim/level.gen.ts';
 import { MODELS } from '../../sim/models.ts';
 import { BestStars } from '../BestStars.tsx';
+import { Building } from '../Building.tsx';
 import type { ShippedLevel } from '../levels.ts';
 import { ModelLogo } from '../models.tsx';
 import { useProgress } from '../progress.ts';
@@ -25,6 +28,7 @@ export function outageChipText(o: Outage): string {
 
 export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
   const progress = useProgress();
+  const [board, setBoard] = useState<Board | null>(null);
   return (
     <div class="product">
       <aside class="sidebar" aria-label="Campaign">
@@ -66,7 +70,7 @@ export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
 
         <div class="planning">
           <RequestList level={level} />
-          <BoardSlot level={level} />
+          <BoardSlot level={level} onBoard={setBoard}><Building level={level} board={board} /></BoardSlot>
           <TracePanel level={level} />
         </div>
       </div>

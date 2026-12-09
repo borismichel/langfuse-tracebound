@@ -50,6 +50,10 @@ _Avoid_: Switch, router, splitter
 A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed. Shown by a black border around its tile, with no label.
 _Avoid_: Fixed piece, legacy piece
 
+**Refusal**:
+The board turning down a building move in planning, such as a drop on a taken, level-placed or locked tile, or a rotation of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
+_Avoid_: Error, rejection, denial, invalid move
+
 **Collision**:
 Two requests on the same tile in the same tick. A failure, and a rule of the board rather than of the gateway.
 _Avoid_: Rate limit, conflict

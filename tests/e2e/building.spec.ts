@@ -1,0 +1,148 @@
+// Building the board in planning, from the built file: the piece list, drops, rotation, removal,
+// refusals, undo and redo, and Reset. Level 1: Priya at 0,1 and Max at 0,3 face E; Sock at 8,0, Tuna at 8,4.
+import type { Page } from '@playwright/test';
+import { test, expect } from './built.ts';
+
+const board = (page: Page) => page.getByTestId('board-slot').getByRole('img', { name: 'Board' });
+const pieces = (page: Page) => page.getByRole('region', { name: 'Pieces' });
+const row = (page: Page, shape: string) => pieces(page).getByRole('button', { name: new RegExp(`^${shape}`) });
+const tile = (page: Page, x: number, y: number) => board(page).locator(`[data-tile="${x},${y}"][data-kind]`);
+const toast = (page: Page) => page.getByTestId('board-slot').getByRole('status');
+
+/** The page point over a tile's top. Read in one go: the board redraws its SVG every animated frame. */
+async function centre(page: Page, x: number, y: number) {
+  const handle = await page.waitForFunction(key => {
+    const r = document.querySelector(`[data-testid="board-slot"] svg [data-tile="${key}"][data-kind]`)?.getBoundingClientRect();
+    return r && r.width > 0 ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  }, `${x},${y}`);
+  return (await handle.jsonValue())!;
+}
+
+/** Drag a shape from the piece list and let go over a tile, or at a page point. */
+async function drop(page: Page, shape: string, to: { x: number; y: number }) {
+  const from = (await row(page, shape).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+const dropOn = async (page: Page, shape: string, x: number, y: number) => drop(page, shape, await centre(page, x, y));
+const clickTile = async (page: Page, x: number, y: number, button: 'left' | 'right' = 'left') => {
+  const c = await centre(page, x, y);
+  await page.mouse.click(c.x, c.y, { button });
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.getByRole('list', { name: 'Level select' }).getByRole('button', { name: 'Hello, Gateway' }).click();
+  await expect(board(page)).toBeVisible();
+});
+
+test('the piece list counts each shape from the allowance, and an empty row explains itself', async ({ page }) => {
+  await expect(pieces(page).getByRole('heading', { name: 'Pieces' })).toBeVisible();
+  await expect(row(page, 'straight')).toContainText('×13');
+  await expect(row(page, 'curve')).toContainText('×5');
+  await expect(row(page, 'junction')).toContainText('×0');
+  await expect(row(page, 'junction')).toHaveAttribute('data-empty', 'true');
+  await expect(row(page, 'straight')).not.toHaveAttribute('data-empty');
+  await row(page, 'junction').click();
+  await expect(toast(page)).toHaveText('No junctions left. Right-click a placed one to free it.');
+});
+
+test('place, rotate, remove and undo on level 1', async ({ page }) => {
+  // Drop: a straight in front of Priya turns to meet her, with a preview on the way.
+  const from = (await row(page, 'straight').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  const to = await centre(page, 1, 1);
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await expect(board(page).locator('[data-preview="1,1"]')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(board(page).locator('[data-preview]')).toHaveCount(0);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
+  await expect(row(page, 'straight')).toContainText('×12');
+
+  // Rotate: a click turns a straight between its 2 orientations.
+  await clickTile(page, 1, 1);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'NS');
+
+  // Undo and redo the rotation.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
+  await page.keyboard.press('Shift+ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'NS');
+
+  // Remove: a right-click frees the piece, with "+1 straight".
+  await clickTile(page, 1, 1, 'right');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(board(page)).toContainText('+1 straight');
+  await expect(row(page, 'straight')).toContainText('×13');
+
+  // Undo brings it back as it was; undoing everything empties the board.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'NS');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(row(page, 'straight')).toContainText('×13');
+});
+
+test('taken and level-placed tiles refuse a drop with a red ring and a toast; off the board cancels', async ({ page }) => {
+  await dropOn(page, 'straight', 1, 1);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
+  await dropOn(page, 'curve', 1, 1);
+  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(board(page).locator('[data-mark="1,1"]')).toHaveCount(1);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
+
+  await dropOn(page, 'straight', 8, 4);
+  await expect(toast(page)).toHaveText('That tile is part of the level.');
+  await expect(row(page, 'straight')).toContainText('×12');
+
+  // Letting go outside the board, over the request list, cancels the drop.
+  const requests = (await page.getByTestId('board-slot').boundingBox())!;
+  await drop(page, 'curve', { x: requests.x - 40, y: requests.y + requests.height / 2 });
+  await expect(row(page, 'curve')).toContainText('×5');
+  await expect(board(page).locator('[data-kind="link"]')).toHaveCount(1);
+});
+
+test('Reset clears the board as one undoable step', async ({ page }) => {
+  await dropOn(page, 'straight', 1, 1);
+  await dropOn(page, 'straight', 2, 1);
+  await expect(row(page, 'straight')).toContainText('×11');
+  await pieces(page).getByRole('button', { name: 'Reset' }).click();
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(tile(page, 2, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(row(page, 'straight')).toContainText('×13');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
+  await expect(tile(page, 2, 1)).toHaveAttribute('data-kind', 'link');
+});
+
+test("a 🔒 junction refuses rotation but takes a starting branch; Reset puts it back", async ({ page }) => {
+  await page.getByRole('complementary', { name: 'Campaign' }).getByRole('button', { name: /Legacy Config/ }).click();
+  const locked = board(page).locator('[data-kind="junction"][data-locked="branch"]');
+  await expect(locked).toHaveCount(1);
+  const key = (await locked.getAttribute('data-tile'))!;
+  const [x, y] = key.split(',').map(Number) as [number, number];
+  const before = await locked.getAttribute('data-branch');
+
+  await clickTile(page, x, y, 'right');
+  await expect(toast(page)).toHaveText('Locked by the level. You can only set its starting branch.');
+  await expect(board(page).locator(`[data-mark="${key}"]`)).toHaveCount(1);
+  // Let the shake and the red ring settle before aiming at the pivot.
+  await expect(board(page).locator('[data-mark]')).toHaveCount(0);
+
+  const pivot = await (await page.waitForFunction(k => {
+    const r = document.querySelector(`[data-pivot="${k}"]`)?.getBoundingClientRect();
+    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  }, key)).jsonValue();
+  await page.mouse.click(pivot!.x, pivot!.y);
+  await expect(locked).not.toHaveAttribute('data-branch', before!);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(locked).toHaveAttribute('data-branch', before!);
+  await page.keyboard.press('Shift+ControlOrMeta+z');
+  await expect(locked).not.toHaveAttribute('data-branch', before!);
+  await pieces(page).getByRole('button', { name: 'Reset' }).click();
+  await expect(locked).toHaveAttribute('data-branch', before!);
+});
