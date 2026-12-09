@@ -1,8 +1,13 @@
 {
   "id": 5,
   "name": "Merge Lane",
-  "intro": "Two users share one gateway, and the wall leaves a single way through. A junction <b>merges</b> lanes: a request that enters by a branch leaves by the stem and doesn't switch it. Two requests on the same tile at the same tick <b>collide</b>.",
-  "goal": "New: two users, merging junctions, collision timing.",
+  "deck": [
+    {
+      "heading": "New: merging and collisions",
+      "text": "A request that enters a junction by a branch leaves by its stem and doesn't turn it, so two users can share one way out. Two requests can't be on the same tile in the same tick, so time their ways so they never meet.",
+      "illustration": "merge"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7

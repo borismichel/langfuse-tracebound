@@ -1,8 +1,13 @@
 {
   "id": 9,
   "name": "Legacy Config",
-  "intro": "You've inherited the last team's gateway. Its pieces are <b>locked</b>: you can't move them, but on a \ud83d\udd12 junction you can still set the <b>starting branch</b>. \ud83d\udd12\ud83d\udd12 pieces are fixed for good. The layout almost works.",
-  "goal": "New: locked pieces.",
+  "deck": [
+    {
+      "heading": "New: locked pieces",
+      "text": "Pieces with a black outline came with the level, and you can't move, turn or take them back. On a locked junction you may still be able to click the yellow pivot to set its starting branch.",
+      "illustration": "locked"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7

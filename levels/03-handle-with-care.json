@@ -1,8 +1,13 @@
 {
   "id": 3,
   "name": "Handle with Care",
-  "intro": "Some requests carry a safety marker. 🔒 <b>PII</b> requests contain personal data and must pass the <b>Mask</b> before reaching any model. ⚠ <b>Attack</b> requests are malicious: they must end in the <b>Block</b>. Blocking a safe request is also a failure.",
-  "goal": "New: the Mask and the Block. Sending clean requests through the Mask is allowed but slower.",
+  "deck": [
+    {
+      "heading": "New: the Mask and the Block",
+      "text": "A request tagged 🔒 <b>PII</b> must pass the <b>Mask</b> before any model, and one tagged ⚠ <b>Attack</b> must end in the <b>Block</b>. Blocking a clean request fails the run too.",
+      "illustration": "guardrails"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7

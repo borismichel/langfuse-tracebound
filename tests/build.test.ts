@@ -12,7 +12,7 @@ const empty: Build = { pieces: [] };
 /** A user at the left facing E and Tuna at the right of a one-row corridor. */
 function corridor(over: Partial<Level> = {}, len = 4): Level {
   return {
-    id: 1, name: 't', intro: '', goal: '', grid: { w: len + 1, h: 3 }, maxTicks: 30, keyBudget: 10,
+    id: 1, name: 't', grid: { w: len + 1, h: 3 }, maxTicks: 30, keyBudget: 10,
     pieces: { straight: 20, curve: 20, junction: 5 },
     users: [{ id: 'u', name: 'U', x: 0, y: 0, facing: 'E' }],
     models: [{ model: 'tuna', x: len, y: 0 }],

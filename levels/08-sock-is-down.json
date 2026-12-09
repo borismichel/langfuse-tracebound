@@ -1,8 +1,18 @@
 {
   "id": 8,
   "name": "Sock Is Down",
-  "intro": "Sock is <b>down from T10 to T16</b>. A request that reaches it then fails with <b>503</b>. The <b>Virtual model</b> forwards to Sock, or to <b>Slopus</b> while Sock is down. It keeps every request answered, but Slopus bills $3 a call.",
-  "goal": "New: outages and the Virtual model.",
+  "deck": [
+    {
+      "heading": "New: outages",
+      "text": "Sock is down from <b>t10 to t16</b>, and a request that reaches it in that window fails with <b>503</b>. It's the tick a request arrives that counts, not the tick it leaves.",
+      "illustration": "outage"
+    },
+    {
+      "heading": "New: the Virtual model",
+      "text": "<b>sock-backup</b> forwards to Sock, or to Slopus while Sock is down. It keeps every request answered, but Slopus bills $3 a request and the key holds $11.",
+      "illustration": "virtual-model"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7

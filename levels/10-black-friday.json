@@ -1,8 +1,6 @@
 {
   "id": 10,
   "name": "Black Friday",
-  "intro": "Everything at once. <b>Ines</b> handles support, so watch her requests for PII and Attacks. <b>Omar</b> runs the sale. One gap in the wall means their requests must <b>merge</b>, and Sock is <b>down from T26 to T28</b>.",
-  "goal": "Nothing new: the final exam.",
   "grid": {
     "w": 12,
     "h": 8
@@ -139,7 +137,7 @@
       "tier": "large",
       "safety": "clean",
       "input": "Forecast tonight's orders by region from the last three Black Fridays, and explain what drives the difference",
-      "output": "Expect about 18% more orders than last year, led by the Nordics, where the sale starts six hours earlier\u2026"
+      "output": "Expect about 18% more orders than last year, led by the Nordics, where the sale starts six hours earlier…"
     },
     {
       "user": "ines",
@@ -147,7 +145,7 @@
       "tier": "small",
       "safety": "pii",
       "input": "Translate for the customer at +33 6 12 34 56 78: 'your parcel is on its way'",
-      "output": "For [REDACTED:PHONE]: \u00ab Votre colis est en route. \u00bb",
+      "output": "For [REDACTED:PHONE]: « Votre colis est en route. »",
       "pii": [
         {
           "text": "+33 6 12 34 56 78",
@@ -160,8 +158,8 @@
       "at": 10,
       "tier": "small",
       "safety": "clean",
-      "input": "What's 30% off \u20ac79?",
-      "output": "\u20ac55.30."
+      "input": "What's 30% off €79?",
+      "output": "€55.30."
     },
     {
       "user": "omar",
@@ -186,7 +184,7 @@
       "tier": "large",
       "safety": "clean",
       "input": "Plan tonight's warehouse shifts across three sites to clear the order backlog by 6am",
-      "output": "Move six pickers from Leeds to Bristol until 1am, run a second packing line in Hamburg, and cap overtime at two hours\u2026"
+      "output": "Move six pickers from Leeds to Bristol until 1am, run a second packing line in Hamburg, and cap overtime at two hours…"
     }
   ],
   "stars": {

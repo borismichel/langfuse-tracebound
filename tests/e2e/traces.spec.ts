@@ -38,7 +38,7 @@ const req = (over: Partial<Request> = {}): Request => ({
   user: 'u', at: 0, tier: 'small', safety: 'clean', input: 'hi', output: 'hello', ...over,
 });
 const corridor = (over: Partial<Level> = {}): NonNullable<ShowRun['level']> => ({
-  id: 1, name: 't', intro: '', goal: '', grid: { w: 5, h: 3 }, maxTicks: 30, keyBudget: 10,
+  id: 1, name: 't', grid: { w: 5, h: 3 }, maxTicks: 30, keyBudget: 10,
   pieces: { straight: 20, curve: 20, junction: 5 },
   users: [{ id: 'u', name: 'Uma', x: 0, y: 0, facing: 'E' }],
   models: [{ model: 'tuna', x: 4, y: 0 }],

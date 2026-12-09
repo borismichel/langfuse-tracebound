@@ -1,8 +1,23 @@
 {
   "id": 1,
   "name": "Hello, Gateway",
-  "intro": "Two people send their first messages. Each request shows the model it needs. <b>Tuna</b> is small and cheap, <b>Sock</b> is medium. A bigger model can always answer a smaller request (that's over-provisioning, and it costs you), but a small model can't answer a harder one.",
-  "goal": "New: links. The whole board is your gateway.",
+  "deck": [
+    {
+      "heading": "The board is your gateway",
+      "text": "Each request under Incoming requests shows the model it needs: <b>Tuna</b> is small and cheap, <b>Sock</b> is medium. Lay links from each user to a model that can answer it.",
+      "illustration": "gateway"
+    },
+    {
+      "heading": "Building",
+      "text": "Drag a piece from <b>Pieces</b> onto the board, and it turns to fit its neighbours. Click a piece to turn it, and right-click it to take it back.",
+      "illustration": "building"
+    },
+    {
+      "heading": "Plan, then run",
+      "text": "When every user has a way to a model, press <b>Run</b>: requests leave on their tick and travel tile by tile, and each one opens a trace on the right. A failed run costs nothing, so go back to planning and fix it.",
+      "illustration": "run"
+    }
+  ],
   "grid": {
     "w": 9,
     "h": 5
