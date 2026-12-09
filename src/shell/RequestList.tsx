@@ -1,15 +1,102 @@
 // The incoming-request panel: every request in send order, with its send tick, the model its
-// tier needs and its safety marker. A request stays dimmed until it is sent, so in planning all are.
+// tier needs and its safety marker. In planning all are dimmed. During a run each lights up as a
+// chat when it is sent, shows what happens to it, and folds to one line about two seconds after
+// it resolves (a click reopens it). Failed chats stay open.
+import { useEffect, useState } from 'preact/hooks';
+import type { Request } from '../sim/level.gen.ts';
+import { MODELS } from '../sim/models.ts';
+import type { Playback } from '../sim/playback.ts';
+import { redact } from '../sim/sim.ts';
 import type { ShippedLevel } from './levels.ts';
 import { ModelLogo, modelForTier } from './models.tsx';
+import { TICK_MS, useRunning } from './running.ts';
 
-type Props = {
-  level: ShippedLevel;
-  /** Ids (indexes into level.requests) of requests already sent. Empty during planning. */
-  sent?: ReadonlySet<number>;
-};
+type Props = { level: ShippedLevel };
 
-export function RequestList({ level, sent = new Set() }: Props) {
+/** About two seconds, on the run clock. */
+const FOLD_TICKS = Math.ceil(2000 / TICK_MS);
+
+/** What has happened to one request by tick `t`. */
+interface Chat {
+  sent: boolean;
+  masked: boolean;
+  status: string;
+  /** The model's output, once it has landed. */
+  output: string | null;
+  blocked: boolean;
+  failed: boolean;
+  /** The tick it was answered or blocked. */
+  resolvedAt: number | null;
+  /** The one line it folds to. */
+  summary: string;
+}
+
+function chatAt(p: Playback, id: number, t: number): Chat {
+  const chat: Chat = { sent: false, masked: false, status: '', output: null, blocked: false, failed: false, resolvedAt: null, summary: '' };
+  for (const e of p.events) {
+    if (e.t > t) break;
+    if ('request' in e && e.request !== id) continue;
+    switch (e.kind) {
+      case 'sent': chat.sent = true; chat.status = 'in flight'; break;
+      case 'masked': if (e.masked.length) { chat.masked = true; chat.status = 'masked, in flight'; } break;
+      case 'charged': chat.status = `${MODELS[e.model].name} is generating…`; break;
+      case 'answered':
+        chat.output = p.final.requests[id]!.req.output;
+        chat.status = e.overProvisioned ? 'answered, over-provisioned 💸' : 'answered';
+        chat.summary = e.overProvisioned ? '✓ answered 💸' : '✓ answered';
+        chat.resolvedAt = e.t;
+        break;
+      case 'blocked': chat.blocked = true; chat.status = '400 guardrail_blocked'; break;
+      case 'failed':
+        if (e.request === id) { chat.failed = true; chat.status = `failed: ${p.final.failure?.message ?? ''}`; }
+        break;
+      default: break;
+    }
+  }
+  if (chat.blocked && !chat.failed) { chat.resolvedAt = p.events.find(e => e.kind === 'blocked' && e.request === id)!.t; chat.summary = 'blocked'; }
+  return chat;
+}
+
+/** The input, with personal data highlighted, overwritten character by character once masked. */
+function Input({ req, masked }: { req: Request; masked: boolean }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!masked) { setShown(0); return; }
+    const longest = Math.max(0, ...(req.pii ?? []).map(p => p.text.length));
+    let i = 0;
+    const iv = window.setInterval(() => { i += 2; setShown(i); if (i >= longest) clearInterval(iv); }, 30);
+    return () => clearInterval(iv);
+  }, [masked]);
+  const pii = req.pii ?? [];
+  if (!pii.length) return <>{req.input}</>;
+  const parts: (string | { text: string; label: string })[] = [];
+  let rest = req.input;
+  for (const p of pii) {
+    const at = rest.indexOf(p.text);
+    if (at === -1) continue;
+    parts.push(rest.slice(0, at), p);
+    rest = rest.slice(at + p.text.length);
+  }
+  parts.push(rest);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (typeof part === 'string') return part;
+        if (!masked) return <span key={i} class="request-pii">{part.text}</span>;
+        const done = shown >= part.text.length;
+        const text = done ? redact(part.text, [part]) : '█'.repeat(shown) + part.text.slice(shown);
+        return <span key={i} class={done ? 'request-pii request-pii-masked mono' : 'request-pii request-pii-masking'}>{text}</span>;
+      })}
+    </>
+  );
+}
+
+export function RequestList({ level }: Props) {
+  const run = useRunning();
+  const p = run.playback;
+  // Chats the player has opened or closed by hand, which overrides the automatic fold.
+  const [toggled, setToggled] = useState<Record<number, boolean>>({});
+  useEffect(() => setToggled({}), [p]);
   const order = level.requests.map((req, id) => ({ req, id })).sort((a, b) => a.req.at - b.req.at || a.id - b.id);
   return (
     <section class="request-panel" aria-label="Incoming requests">
@@ -18,21 +105,43 @@ export function RequestList({ level, sent = new Set() }: Props) {
         {order.map(({ req, id }) => {
           const model = modelForTier(req.tier);
           const user = level.users.find(u => u.id === req.user);
+          const name = user?.name ?? req.user;
+          const chat = p ? chatAt(p, id, run.tick) : null;
+          const sent = chat?.sent ?? false;
+          const autoFold = chat?.resolvedAt != null && !chat.failed && run.clock >= chat.resolvedAt + FOLD_TICKS;
+          const folded = chat?.resolvedAt != null && !chat.failed ? toggled[id] ?? autoFold : false;
+          const cls = ['request', sent ? 'request-sent' : 'request-unsent', chat?.failed ? 'request-failed' : '', folded ? 'request-folded' : ''].filter(Boolean).join(' ');
           return (
-            <li key={id} class={sent.has(id) ? 'request' : 'request request-unsent'} data-sent={String(sent.has(id))}>
-              <div class="request-head">
-                <span class="request-number mono">#{id + 1}</span>
-                <span class="request-user">{user?.name ?? req.user}</span>
-                <span class="request-at mono">t{req.at}</span>
-              </div>
-              <div class="request-tags">
-                <span class={`chip chip-model chip-${model.id}`} data-testid="needed-model">
-                  <ModelLogo model={model.id} size={12} />{model.name}
-                </span>
-                {req.safety === 'pii' && <span class="chip chip-pii" data-testid="safety-marker">🔒 PII</span>}
-                {req.safety === 'malicious' && <span class="chip chip-attack" data-testid="safety-marker">⚠ Attack</span>}
-              </div>
-              <p class="request-input">{req.input}</p>
+            <li key={id} class={cls} data-sent={String(sent)} data-folded={chat?.resolvedAt != null ? String(folded) : undefined}>
+              {folded ? (
+                <button type="button" class="request-summary" onClick={() => setToggled(t => ({ ...t, [id]: false }))}>
+                  <ModelLogo model={model.id} size={12} />{name} <span class="mono">#{id + 1}</span> {chat!.summary}
+                </button>
+              ) : (
+                <>
+                  <div class="request-head">
+                    {chat?.resolvedAt != null && !chat.failed
+                      ? <button type="button" class="request-summary request-fold" aria-label={`${name} #${id + 1}, fold`}
+                          onClick={() => setToggled(t => ({ ...t, [id]: true }))}>
+                          <span class="request-number mono">#{id + 1}</span><span class="request-user">{name}</span>
+                        </button>
+                      : <><span class="request-number mono">#{id + 1}</span><span class="request-user">{name}</span></>}
+                    <span class="request-at mono">t{req.at}</span>
+                  </div>
+                  <div class="request-tags">
+                    <span class={`chip chip-model chip-${model.id}`} data-testid="needed-model">
+                      <ModelLogo model={model.id} size={12} />{model.name}
+                    </span>
+                    {req.safety === 'pii' && !chat?.masked && <span class="chip chip-pii" data-testid="safety-marker">🔒 PII</span>}
+                    {req.safety === 'malicious' && <span class="chip chip-attack" data-testid="safety-marker">⚠ Attack</span>}
+                  </div>
+                  <p class={`request-input request-bubble-${model.id}${chat?.blocked ? ' request-blocked' : ''}`}>
+                    <Input req={req} masked={chat?.masked ?? false} />
+                  </p>
+                  {chat?.status && <p class="request-status" data-testid="chat-status">{chat.status}</p>}
+                  {chat?.output && <p class="request-output">{chat.output}</p>}
+                </>
+              )}
             </li>
           );
         })}

@@ -4,7 +4,7 @@
 import type { Build, ModelId, Piece } from '../sim/level.gen.ts';
 import type { ShippedLevel } from '../shell/levels.ts';
 import { HOME, U, clamp, limit, projection, type Camera } from './camera.ts';
-import { drawScene, levelScene, tileKey, type Mark, type Pen, type RequestSprite, type Scene } from './scene.ts';
+import { drawScene, levelScene, tileKey, type CellMotion, type Mark, type Pen, type RequestSprite, type Scene } from './scene.ts';
 import './board.css';
 
 export type Tile = { x: number; y: number };
@@ -31,8 +31,14 @@ export interface Board {
   setDown(models: readonly ModelId[]): void;
   /** Rings on tiles, e.g. the red ring of a refused drop. */
   setMarks(marks: Mark[]): void;
-  /** Extra SVG drawn over the board each frame (floating "+$n", rings, scraps), given the drawing pen. */
-  setOverlay(draw: ((g: Pen, now: number) => string) | null): void;
+  /**
+   * Adds a layer of extra SVG drawn over the board each frame (floating "+$n", rings, scraps), given
+   * the drawing pen. Layers draw in the order they were added; building and the run each add their own.
+   * Returns the remove.
+   */
+  addOverlay(draw: (g: Pen, now: number) => string): () => void;
+  /** What level-placed pieces are doing this frame during a run (desk flash, cap jump, pivot swing…), by tile key. */
+  setMotion(motion: ReadonlyMap<string, CellMotion>): void;
   /** Nudge the whole board sideways, e.g. the shake of a refused drop. Pixels. */
   setShake(dx: number): void;
   /** The tile under a client point (the board's tile tops), or null. Works during HTML drags too. */
@@ -57,7 +63,7 @@ const COMPASS = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="tr
 export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   let scene: Scene = levelScene(level);
   let build: Build = { pieces: [] };
-  let overlay: ((g: Pen, now: number) => string) | null = null;
+  const overlays = new Set<(g: Pen, now: number) => string>();
   let shake = 0;
   let cam: Camera = { ...HOME };
   let goal: Camera = cam;
@@ -182,7 +188,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
 
   // ── The loop ──
   const paint = (now: number) => {
-    root.innerHTML = drawScene(scene, cam, overlay ? g => overlay!(g, now) : undefined);
+    root.innerHTML = drawScene(scene, cam, overlays.size ? g => [...overlays].map(fn => fn(g, now)).join('') : undefined);
     root.setAttribute('transform', shake ? `translate(${shake * unitsPerPx()} 0)` : '');
     svg.setAttribute('viewBox', viewBox().map(n => n.toFixed(2)).join(' '));
     svg.dataset.yaw = String(Math.round(cam.yaw));
@@ -209,7 +215,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
 
   const rescene = () => {
     const next = levelScene(level, build);
-    scene = { ...next, preview: scene.preview, requests: scene.requests, down: scene.down, marks: scene.marks };
+    scene = { ...next, preview: scene.preview, requests: scene.requests, down: scene.down, marks: scene.marks, motion: scene.motion };
     dirty = true;
   };
 
@@ -219,7 +225,8 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     setRequests(r) { scene.requests = r; dirty = true; },
     setDown(m) { scene.down = new Set(m); dirty = true; },
     setMarks(m) { scene.marks = m; dirty = true; },
-    setOverlay(fn) { overlay = fn; dirty = true; },
+    addOverlay(fn) { overlays.add(fn); dirty = true; return () => { overlays.delete(fn); dirty = true; }; },
+    setMotion(m) { scene.motion = m; dirty = true; },
     setShake(dx) { shake = dx; dirty = true; },
     tileAt,
     onClick(fn) { clicks.add(fn); return () => clicks.delete(fn); },
@@ -229,7 +236,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
       cancelAnimationFrame(raf);
       resize.disconnect();
       svg.remove(); nav.remove();
-      clicks.clear(); frames.clear();
+      clicks.clear(); frames.clear(); overlays.clear();
     },
   };
 }

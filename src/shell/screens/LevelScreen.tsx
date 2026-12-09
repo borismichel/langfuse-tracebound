@@ -1,15 +1,15 @@
 // A level inside the Langfuse product chrome, in planning: the campaign sidebar, the top bar
 // chips, the incoming-request panel, the board slot and the trace panel.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Board } from '../../board/board.ts';
-import type { Outage } from '../../sim/level.gen.ts';
-import { MODELS } from '../../sim/models.ts';
 import { BestStars } from '../BestStars.tsx';
 import { Building } from '../Building.tsx';
 import type { ShippedLevel } from '../levels.ts';
-import { ModelLogo } from '../models.tsx';
 import { useProgress } from '../progress.ts';
 import { RequestList } from '../RequestList.tsx';
+import { Run } from '../Run.tsx';
+import { RunChips, RunControls } from '../RunBar.tsx';
+import { running } from '../running.ts';
 import { BoardSlot } from '../slots/BoardSlot.tsx';
 import { TracePanel } from '../slots/TracePanel.tsx';
 
@@ -20,15 +20,11 @@ type Props = {
   onExit: () => void;
 };
 
-/** The planning chip for an outage. `to` is exclusive, so the last down tick is `to - 1`. */
-export function outageChipText(o: Outage): string {
-  const name = MODELS[o.model].name;
-  return o.to === undefined ? `${name} down from t${o.from}` : `${name} down t${o.from}–t${o.to - 1}`;
-}
-
 export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
   const progress = useProgress();
   const [board, setBoard] = useState<Board | null>(null);
+  useEffect(() => { running.open(level); return () => running.back(); }, [level]);
+  const next = levels.find(l => l.id > level.id);
   return (
     <div class="product">
       <aside class="sidebar" aria-label="Campaign">
@@ -53,24 +49,17 @@ export function LevelScreen({ level, levels, onPlay, onExit }: Props) {
             <span class="topbar-level">Level <span class="mono">{level.id}</span></span>
             <h1>{level.name}</h1>
           </div>
-          <div class="topbar-chips">
-            <span class="chip" data-testid="tick-chip">Tick <span class="mono">t0</span></span>
-            <span class="chip" data-testid="budget-chip">Budget <span class="mono">$0</span> of <span class="mono">${level.keyBudget}</span></span>
-            <span class="chip" data-testid="resolved-chip">
-              Resolved <span class="mono">0</span> of <span class="mono">{level.requests.length}</span>
-            </span>
-            {(level.outages ?? []).map((o, i) => (
-              <span key={i} class="chip chip-outage" data-testid="outage-chip">
-                <ModelLogo model={o.model} size={12} />{outageChipText(o)}
-              </span>
-            ))}
-          </div>
+          <div class="topbar-chips"><RunChips level={level} /></div>
+          <RunControls />
           <button type="button" class="topbar-button" disabled title="Briefing decks aren't built yet">How to play</button>
         </header>
 
         <div class="planning">
           <RequestList level={level} />
-          <BoardSlot level={level} onBoard={setBoard}><Building level={level} board={board} /></BoardSlot>
+          <BoardSlot level={level} onBoard={setBoard}>
+            <Building level={level} board={board} />
+            <Run level={level} board={board} onNext={next ? () => onPlay(next.id) : undefined} />
+          </BoardSlot>
           <TracePanel level={level} />
         </div>
       </div>

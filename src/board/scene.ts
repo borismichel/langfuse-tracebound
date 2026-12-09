@@ -50,6 +50,25 @@ export type RequestSprite = {
   failed?: boolean;
 };
 
+/**
+ * What a level-placed piece is doing this frame during a run, keyed by tile. The run computes it
+ * from its clock each frame (spec: Board, art and motion → Motion); planning leaves it empty.
+ */
+export type CellMotion = {
+  /** 0–1: a user's desk screen flashing as it sends. */
+  flash?: number;
+  /** View units a model's cap is raised by: the jump on a charge, the bob while generating. */
+  capLift?: number;
+  /** 0–1: a model's cap, the Mask's roof or the Block's bars lighting up. */
+  glow?: number;
+  /** A model generating: its chip reads "<Model> generating…". */
+  busy?: boolean;
+  /** A junction's branch during a run. */
+  branch?: 0 | 1;
+  /** 0–1: how far its pivot has swung to `branch`; below 1 it is still swinging. */
+  swing?: number;
+};
+
 /** A ring on a tile, e.g. the red ring of a refused drop. */
 export type Mark = { x: number; y: number; colour: string };
 
@@ -63,6 +82,8 @@ export type Scene = {
   /** Models in an outage: grey cap, faded logo. */
   down: ReadonlySet<ModelId>;
   marks: Mark[];
+  /** Per-tile motion during a run. */
+  motion: ReadonlyMap<string, CellMotion>;
 };
 
 /** Each logo sized to its 24×24 view box, so it can be placed with a transform. */
@@ -92,7 +113,7 @@ export function levelScene(level: ShippedLevel, build: Build = { pieces: [] }): 
     const c = cells.get(tileKey(b.x, b.y));
     if (c?.kind === 'junction') c.branch = b.branch;
   }
-  return { w: level.grid.w, h: level.grid.h, cells, preview: null, requests: [], down: new Set(), marks: [] };
+  return { w: level.grid.w, h: level.grid.h, cells, preview: null, requests: [], down: new Set(), marks: [], motion: new Map() };
 }
 
 /** The sides a cell's links leave by. */
@@ -125,6 +146,13 @@ const TILE = 'stroke="#A8A8A2" stroke-width=".8" stroke-linejoin="round"';
 const f1 = (n: number) => n.toFixed(1);
 const pts = (a: Point[]) => a.map(q => `${f1(q[0])},${f1(q[1])}`).join(' ');
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** `a` blended towards `b` by `k` (0–1). */
+export function mix(a: string, b: string, k: number): string {
+  const p = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i]! - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join('');
+}
 
 export function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -181,11 +209,14 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
   switch (c.kind) {
     case 'link': o += g.track(g.path(x, y, c.sides[0], c.sides[1])); break;
     case 'junction': {
-      const on = c.branches[c.branch], off = c.branches[1 - c.branch]!;
-      o += g.dotted(g.path(x, y, c.stem, off)) + g.track(g.path(x, y, c.stem, on));
-      const M = g.mid(x, y), T = g.sideP(x, y, on);
-      const tx = M[0] + (T[0] - M[0]) * .55, ty = M[1] + (T[1] - M[1]) * .55;
-      o += `<circle cx="${f1(M[0])}" cy="${f1(M[1])}" r="7.5" fill="#FBFF81" stroke="${INK}" stroke-width="1.6"/>`
+      // During a run the pivot swings to the branch it now points at: the lever turns, the solid branch follows halfway.
+      const mo = s.motion.get(tileKey(x, y)), branch = mo?.branch ?? c.branch, a = mo?.swing ?? 1, e = 1 - Math.pow(1 - a, 3);
+      const on = c.branches[branch], off = c.branches[1 - branch]!;
+      const solid = a < .5 ? off : on, faint = solid === on ? off : on;
+      o += g.dotted(g.path(x, y, c.stem, faint)) + g.track(g.path(x, y, c.stem, solid));
+      const M = g.mid(x, y), T1 = g.sideP(x, y, on), T0 = g.sideP(x, y, off), over = 1 + .25 * Math.sin(a * Math.PI);
+      const tx = M[0] + (T0[0] + (T1[0] - T0[0]) * e - M[0]) * .55 * over, ty = M[1] + (T0[1] + (T1[1] - T0[1]) * e - M[1]) * .55 * over;
+      o += `<circle cx="${f1(M[0])}" cy="${f1(M[1])}" r="${f1(7.5 + 3 * Math.sin(a * Math.PI))}" fill="#FBFF81" stroke="${INK}" stroke-width="1.6"/>`
         + `<line x1="${f1(M[0])}" y1="${f1(M[1])}" x2="${f1(tx)}" y2="${f1(ty)}" stroke="#FBFF81" stroke-width="2.2" stroke-linecap="round"/>`
         + `<circle data-pivot="${tileKey(x, y)}" cx="${f1(M[0])}" cy="${f1(M[1])}" r="14" fill="transparent"/>`;
       break;
@@ -199,10 +230,11 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
     case 'block': {
       const q = (u: number, v: number) => g.P(x + u, y + v, TZ);
       for (const d of stubs(s, x, y)) o += g.stub(x, y, d, g.P(x + .5 + (SIDE[d]![0] - .5) * .68, y + .5 + (SIDE[d]![1] - .5) * .68, TZ));
-      o += `<polygon points="${pts([q(.16, .16), q(.84, .16), q(.84, .84), q(.16, .84)])}" fill="${INK}"/>`;
+      const glow = s.motion.get(tileKey(x, y))?.glow ?? 0;
+      o += `<polygon points="${pts([q(.16, .16), q(.84, .16), q(.84, .84), q(.16, .84)])}" fill="${mix(INK, '#7F1D1D', glow)}"/>`;
       for (let i = 0; i < 5; i++) {
         const t = .22 + .56 * (i + .5) / 5, a = q(t, .22), b = q(t, .78);
-        o += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#DC2626" stroke-width="2"/>`;
+        o += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${mix('#DC2626', '#FFD0C8', glow)}" stroke-width="${f1(2 + 2.5 * glow)}"/>`;
       }
       break;
     }
@@ -214,29 +246,32 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
 
 /** Whatever stands up off a tile, and its label chip. */
 function raised(g: Pen, s: Scene, x: number, y: number, c: SceneCell, inside: string): { svg: string; label: string } {
+  const mo = s.motion.get(tileKey(x, y)) ?? {};
   switch (c.kind) {
     case 'wall': return { svg: g.prism(x + .06, x + .94, y + .06, y + .94, 0, 20, { t: '#E5E5E1', l: '#C8C8C2', r: '#D6D6CF' }), label: '' };
     case 'user': return {
-      svg: g.box(x + .5, y + .5, .5, .34, 0, 9, PAPER) + g.box(x + .5, y + .42, .4, .05, 9, 15, { t: '#3D3D38', l: INK, r: '#3D3D38' }),
+      svg: g.box(x + .5, y + .5, .5, .34, 0, 9, PAPER)
+        + g.box(x + .5, y + .42, .4, .05, 9, 15, { t: mix('#3D3D38', '#FBFF81', mo.flash ?? 0), l: INK, r: mix('#3D3D38', '#FBFF81', mo.flash ?? 0) }),
       label: g.chip(g.P(x + .5, y + .5, 24 + TZ), c.name),
     };
     case 'model': {
       const H = 6 + MODEL_HEIGHT[c.model] * 11, down = s.down.has(c.model), col = down ? '#A1A1AA' : MODEL_COLOUR[c.model];
-      const m = MODELS[c.model];
+      const m = MODELS[c.model], lift = mo.capLift ?? 0, top = mix(col, '#FFFFFF', (mo.glow ?? 0) * .55);
       return {
-        svg: g.box(x + .5, y + .5, .62, .62, 0, H, PAPER) + g.box(x + .5, y + .5, .62, .62, H, 6, { t: col, l: shade(col, .74), r: shade(col, .88) })
-          + g.flat(LOGO[c.model], x + .5, y + .5, H + 6, .44, down ? .35 : 1),
-        label: g.chip(g.P(x + .5, y + .5, H + 6 + TZ), `${m.name} $${m.cost}`, c.model),
+        svg: g.box(x + .5, y + .5, .62, .62, 0, H, PAPER) + g.box(x + .5, y + .5, .62, .62, H + lift, 6, { t: top, l: shade(col, .74), r: shade(col, .88) })
+          + g.flat(LOGO[c.model], x + .5, y + .5, H + 6 + lift, .44, down ? .35 : 1),
+        label: g.chip(g.P(x + .5, y + .5, H + 6 + lift + TZ), mo.busy ? `${m.name} generating…` : `${m.name} $${m.cost}`, c.model),
       };
     }
     case 'virtual': {
       // A dashed paper plinth: a model that isn't one. Its cap shows the primary, with the fallback's logo on its face.
       const H = 6 + 2 * 11, col = s.down.has(c.primary) ? '#A1A1AA' : MODEL_COLOUR[c.primary];
+      const lift = mo.capLift ?? 0;
       const dashed = 'stroke="#71717A" stroke-width=".9" stroke-dasharray="3 2" stroke-linejoin="round"';
       return {
-        svg: g.box(x + .5, y + .5, .62, .62, 0, H, PAPER, dashed) + g.box(x + .5, y + .5, .62, .62, H, 6, { t: col, l: shade(col, .74), r: shade(col, .88) })
-          + g.flat(LOGO[c.primary], x + .42, y + .42, H + 6, .3) + g.flat(LOGO[c.fallback], x + .62, y + .62, H + 6, .2),
-        label: g.chip(g.P(x + .5, y + .5, H + 6 + TZ), `${c.name}: ${MODELS[c.primary].name}, else ${MODELS[c.fallback].name}`, c.primary),
+        svg: g.box(x + .5, y + .5, .62, .62, 0, H, PAPER, dashed) + g.box(x + .5, y + .5, .62, .62, H + lift, 6, { t: mix(col, '#FFFFFF', (mo.glow ?? 0) * .55), l: shade(col, .74), r: shade(col, .88) })
+          + g.flat(LOGO[c.primary], x + .42, y + .42, H + 6 + lift, .3) + g.flat(LOGO[c.fallback], x + .62, y + .62, H + 6 + lift, .2),
+        label: g.chip(g.P(x + .5, y + .5, H + 6 + lift + TZ), `${c.name}: ${MODELS[c.primary].name}, else ${MODELS[c.fallback].name}`, c.primary),
       };
     }
     case 'mask': {
@@ -246,7 +281,8 @@ function raised(g: Pen, s: Scene, x: number, y: number, c: SceneCell, inside: st
       const ws = wallsAt.sort((a, b) => g.P(a[0]!, a[1]!)[1] - g.P(b[0]!, b[1]!)[1]);
       const wall = (q: number[]) => alongX ? g.box(q[0]!, q[1]!, .76, .08, 0, 26, PAPER) : g.box(q[0]!, q[1]!, .08, .76, 0, 26, PAPER);
       return {
-        svg: wall(ws[0]!) + inside + wall(ws[1]!) + g.prism(x + .08, x + .92, y + .08, y + .92, 26 + TZ, 32 + TZ, { t: '#E8669A', l: '#B8406F', r: '#D05386' }),
+        svg: wall(ws[0]!) + inside + wall(ws[1]!)
+          + g.prism(x + .08, x + .92, y + .08, y + .92, 26 + TZ, 32 + TZ, { t: mix('#E8669A', '#FFD3E4', mo.glow ?? 0), l: '#B8406F', r: '#D05386' }),
         label: g.chip(g.P(x + .5, y + .5, 32 + TZ), 'Mask'),
       };
     }
@@ -290,7 +326,7 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
       flatSvg += `<g data-tile="${key}" data-kind="empty">${g.prism(x + IN, x + 1 - IN, y + IN, y + 1 - IN, 0, EZ, { t: '#F6F6F3', l: '#D6D6CF', r: '#E5E5E1' }, 'stroke="#D6D6CF" stroke-width=".7" stroke-linejoin="round"')}</g>`;
       continue;
     }
-    const extra = (c.kind === 'model' ? ` data-model="${c.model}"` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '')
+    const extra = (c.kind === 'model' ? ` data-model="${c.model}"${s.down.has(c.model) ? ' data-down="true"' : ''}` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '')
       + (c.kind === 'link' ? ` data-sides="${[...c.sides].sort().map(d => LETTER[d]).join('')}"` : '')
       + (c.kind === 'junction' ? ` data-stem="${LETTER[c.stem]}" data-branch="${LETTER[c.branches[c.branch]]}"` : '');
     flatSvg += `<g data-tile="${key}" data-kind="${c.kind}"${extra}>${c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)}</g>`;

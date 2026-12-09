@@ -77,12 +77,11 @@ export function Building({ level, board }: Props) {
   const floats = useRef<Float[]>([]);
   useEffect(() => {
     if (!board) return;
-    board.setOverlay((g, now) => floats.current.map(f => {
+    return board.addOverlay((g, now) => floats.current.map(f => {
       const a = Math.min(1, (now - f.t0) / FLOAT_MS), [px, py] = g.P(f.x + .5, f.y + .5, 12);
       return `<text data-float="${tileKey(f.x, f.y)}" x="${px.toFixed(1)}" y="${(py - 28 * a).toFixed(1)}" text-anchor="middle" `
         + `font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#52525B" opacity="${(1 - a * a).toFixed(2)}" pointer-events="none">${f.text}</text>`;
     }).join(''));
-    return () => board.setOverlay(null);
   }, [board]);
   const float = (tile: Tile, text: string) => {
     const b = live.current.board;
@@ -174,7 +173,7 @@ export function Building({ level, board }: Props) {
 
   return (
     <>
-      <section class="piece-list" aria-label="Pieces">
+      <section class="piece-list" aria-label="Pieces" data-locked={state.locked ? 'true' : undefined}>
         <h2 class="piece-list-heading">Pieces</h2>
         {SHAPES.map(shape => (
           <button key={shape} type="button" class="piece-row" data-shape={shape}
