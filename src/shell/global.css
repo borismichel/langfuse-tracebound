@@ -84,3 +84,13 @@ button { font: inherit; color: inherit; }
 .board-slot { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #f6f6f3; }
 .board-host { position: absolute; inset: 0; }
 .trace-panel { border-left: 1px solid var(--line); overflow-y: auto; }
+
+/* Campaign complete */
+.campaign-complete { max-width: 640px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.campaign-complete-title { margin: 0; font-size: 28px; font-weight: 600; }
+.campaign-complete-table { width: 100%; border-collapse: collapse; }
+.campaign-complete-table th, .campaign-complete-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; }
+.campaign-complete-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; }
+.campaign-complete-table tbody th { font-weight: 500; }
+.campaign-complete-number { color: var(--muted); }
+.campaign-complete-exit { padding: 8px 16px; background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; cursor: pointer; }

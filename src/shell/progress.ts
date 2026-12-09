@@ -1,5 +1,5 @@
 // The player's progress, kept in localStorage on this machine only: per level, the best stars,
-// the best time to the first-star clear, and whether its briefing deck has been seen.
+// the best level clock (with its failed runs), and whether its briefing deck has been seen.
 // Nothing here ever leaves the machine. If storage is unavailable, progress lives for the session.
 import { useEffect, useState } from 'preact/hooks';
 
@@ -8,8 +8,10 @@ export type Stars = 0 | 1 | 2 | 3;
 export interface LevelProgress {
   /** Best stars earned on any win; 0 until cleared. */
   stars: Stars;
-  /** Best per-level clock, in ms, from level load to a winning run; null until cleared. */
+  /** Best level clock, in ms, from level load to the first star win; null until cleared. */
   bestMs: number | null;
+  /** Failed runs on the way to the best level clock; null until cleared. */
+  failedRuns: number | null;
   deckSeen: boolean;
 }
 
@@ -21,7 +23,7 @@ export interface StoredProgress {
 
 export const STORAGE_KEY = 'tracebound.progress';
 
-const EMPTY: LevelProgress = { stars: 0, bestMs: null, deckSeen: false };
+const EMPTY: LevelProgress = { stars: 0, bestMs: null, failedRuns: null, deckSeen: false };
 
 function read(): StoredProgress {
   try {
@@ -45,14 +47,16 @@ export const progress = {
   get(levelId: number): LevelProgress {
     return { ...EMPTY, ...state.levels[levelId] };
   },
-  /** Records a winning run. Keeps the most stars and the shortest time seen so far. */
-  recordWin(levelId: number, stars: Stars, ms: number): void {
+  /** Records a winning run's stars. Keeps the most seen so far. */
+  recordWin(levelId: number, stars: Stars): void {
     const p = progress.get(levelId);
-    write(levelId, {
-      ...p,
-      stars: Math.max(p.stars, stars) as Stars,
-      bestMs: p.bestMs === null ? ms : Math.min(p.bestMs, ms),
-    });
+    write(levelId, { ...p, stars: Math.max(p.stars, stars) as Stars });
+  },
+  /** Records a level clock and its failed runs. Keeps the fastest seen so far, with its failed runs. */
+  recordClock(levelId: number, ms: number, failedRuns: number): void {
+    const p = progress.get(levelId);
+    if (p.bestMs !== null && p.bestMs <= ms) return;
+    write(levelId, { ...p, bestMs: ms, failedRuns });
   },
   markDeckSeen(levelId: number): void {
     write(levelId, { ...progress.get(levelId), deckSeen: true });
