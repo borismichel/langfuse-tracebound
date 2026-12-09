@@ -17,11 +17,11 @@ A model's answer to a request.
 _Avoid_: Response, reply, completion
 
 **Tier**:
-The minimum reasoning a request needs: small, medium or large. Hidden from the player and judged from the input.
+The minimum reasoning a request needs: small, medium or large. Shown to the player as the colour and logo of the model it needs.
 _Avoid_: Type, shape, difficulty
 
 **Safety state**:
-Whether a request is clean (green), contains personal data (pink), or is malicious (red). Shown as its colour.
+Whether a request is clean, contains personal data, or is malicious. Clean requests carry no marker; the other two carry a safety marker.
 _Avoid_: Status, flag
 
 ## The board
