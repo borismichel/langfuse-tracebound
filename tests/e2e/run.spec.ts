@@ -185,3 +185,15 @@ test('with reduced motion a win shows the toast and card, and nothing moves', as
   expect(moving).toBe(0);
   await card.getByRole('button', { name: 'Back to planning' }).click();
 });
+
+test('request cubes carry no logo, and a masked request leaves the Mask wearing a pink sticker', async ({ page }) => {
+  // Level 3's reference build sends the PII request through the Mask.
+  const level = JSON.parse(readFileSync(join(root, 'levels', '03-handle-with-care.json'), 'utf8')) as { solutions: { build: unknown }[] };
+  await openFromMenu(page, /Handle with Care/);
+  await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 3);
+  await page.evaluate(b => (window as unknown as { tracebound: { run(b: unknown): void } }).tracebound.run(b), level.solutions[0]!.build);
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' }).click();
+  await expect(board(page).locator('[data-request]').first()).toBeAttached({ timeout: 10_000 });
+  await expect(board(page).locator('[data-request] g[transform^="matrix"]')).toHaveCount(0);
+  await expect(board(page).locator('[data-request] [data-sticker]').first()).toBeAttached({ timeout: 15_000 });
+});

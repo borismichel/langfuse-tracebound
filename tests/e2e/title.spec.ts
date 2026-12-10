@@ -64,7 +64,7 @@ test('the bonus levels follow the campaign and open at 25 campaign stars', async
   await expect(page.getByRole('heading', { name: bonusLevels[0]!.name })).toBeVisible();
 });
 
-test('the title screen carries the subtitle over a gateway board in the background', async ({ page }) => {
+test('the title screen carries the subtitle over a backdrop of routes', async ({ page }) => {
   await expect(page.getByTestId('subtitle')).toHaveText('A Langfuse AI Gateway puzzle');
   await expect(page.locator('.title-board svg[data-illustration="title"]')).toBeAttached();
   await expect(page.locator('.title-board')).toHaveAttribute('aria-hidden', 'true');

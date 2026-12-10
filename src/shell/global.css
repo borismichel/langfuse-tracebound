@@ -22,13 +22,12 @@ body { font-family: var(--font-sans); font-size: 14px; color: var(--ink); backgr
 button { font: inherit; color: inherit; }
 
 .title { position: relative; max-width: 520px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-/* The background: a finished gateway board on warm paper, faded and drifting slowly, behind the title. */
+/* The backdrop: routes running in from the edges, with request cubes travelling along them. The
+   centre stays clear; under reduced motion the cubes are hidden, since SMIL motion can't pause. */
 body:has(.title) { background: #f6f6f3; }
-.title-board { position: fixed; inset: -8%; z-index: -1; pointer-events: none; opacity: .55; animation: title-drift 70s ease-in-out infinite alternate; }
-.title-board svg { width: 100%; height: 100%; }
-.title-board::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 38% 60% at 50% 45%, rgba(246, 246, 243, .97) 30%, rgba(246, 246, 243, 0) 100%); }
-@keyframes title-drift { from { transform: translate(-2%, 1%) scale(1.02); } to { transform: translate(2%, -1.5%) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .title-board { animation: none; } }
+.title-board { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5; }
+.title-board svg { width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) { .title-board .title-cube { display: none; } }
 .title-brand { width: 200px; }
 .title-brand svg { display: block; width: 100%; height: auto; }
 .title-name { margin: 16px 0 0; font-size: 32px; font-weight: 600; }

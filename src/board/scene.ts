@@ -24,16 +24,19 @@ export type SceneCell =
   | { kind: 'junction'; stem: Dir; branches: [Dir, Dir]; branch: 0 | 1; locked: Lock | null };
 
 /**
- * A request drawn on the board: a cube in its model's colour with the logo on top and its
- * safety marker. The run ticket animates it by moving `x`/`y` (tile coordinates of its centre,
+ * A request drawn on the board: a cube in the colour of the model its tier needs, with no logo
+ * (where it ends up depends on the route), its safety marker, and a pink sticker on top once the
+ * Mask has masked it. The run ticket animates it by moving `x`/`y` (tile coordinates of its centre,
  * fractional while it travels) and calling `setRequests` each frame.
  */
 export type RequestSprite = {
   /** The player-facing number, `#<n>`. */
   n: number;
-  /** The model whose colour and logo the cube wears (the model its tier needs). */
+  /** The model whose colour the cube wears (the model its tier needs). */
   model: ModelId;
   safety: 'clean' | 'pii' | 'malicious';
+  /** Masked by the Mask: the cube wears a pink sticker on top from then on. */
+  masked?: boolean;
   x: number;
   y: number;
   /** 0–1, for growing out of a desk or driving into a plinth. Default 1. */
@@ -364,6 +367,12 @@ function raised(g: Pen, s: Scene, x: number, y: number, c: SceneCell, inside: st
   }
 }
 
+/** The Mask's sticker: a pink label stuck flat across the top of a masked request's cube. */
+function sticker(g: Pen, x: number, y: number, z: number, w: number): string {
+  const a = w * .36, b = w * .2;
+  return `<polygon data-sticker points="${pts([g.P(x - a, y - b, z), g.P(x + a, y - b, z), g.P(x + a, y + b, z), g.P(x - a, y + b, z)])}" fill="#F9A8D4" stroke="#DB2777" stroke-width=".8" stroke-linejoin="round"/>`;
+}
+
 function request(g: Pen, r: RequestSprite): { svg: string; label: string } {
   const sc = r.scale ?? 1, z = r.lift ?? 0, col = MODEL_COLOUR[r.model], red = r.safety === 'malicious' || r.failed;
   if (sc < .03) return { svg: '', label: '' };
@@ -371,7 +380,7 @@ function request(g: Pen, r: RequestSprite): { svg: string; label: string } {
   const svg = `<g data-request="${r.n}"><polygon points="${pts([g.P(x - sw, y - sw, TZ), g.P(x + sw, y - sw, TZ), g.P(x + sw, y + sw, TZ), g.P(x - sw, y + sw, TZ)])}" fill="${INK}" opacity=".16"/>`
     + g.prism(x - w / 2, x + w / 2, y - w / 2, y + w / 2, TZ + z, TZ + z + hgt, { t: col, l: shade(col, .7), r: shade(col, .85) },
       `stroke="${red ? '#DC2626' : '#fff'}" stroke-width="${red ? 2.6 : 1.4}" stroke-linejoin="round"`)
-    + g.flat(LOGO[r.model], x, y, z + hgt, .24 * sc) + '</g>';
+    + (r.masked ? sticker(g, x, y, TZ + z + hgt, w) : '') + '</g>';
   if (sc < .6) return { svg, label: '' };
   const t = g.P(x, y, TZ + z + hgt);
   let label = '';
