@@ -3,18 +3,14 @@
 import type { Build, Level, ModelId, Piece, Request, Side, VirtualModel } from './level.gen.ts';
 import { MODELS, TIER_RANK, type ModelSpec } from './models.ts';
 import { FAILURE_CATEGORY, MSG, type FailureCategory, type FailureKind } from './messages.ts';
+import { DX, DY, opp, SIDE_DIR, tileKey, type Dir } from './geometry.ts';
 
 // ── Geometry ────────────────────────────────────────────────────────────────
-export type Dir = 0 | 1 | 2 | 3; // N E S W
-const DX = [0, 1, 0, -1];
-const DY = [-1, 0, 1, 0];
-const SIDE_DIR: Record<Side, Dir> = { N: 0, E: 1, S: 2, W: 3 };
-const opp = (d: Dir): Dir => ((d + 2) % 4) as Dir;
-export const tileKey = (x: number, y: number): string => `${x},${y}`;
+export { tileKey, type Dir } from './geometry.ts';
 const STRAIGHTS = new Set(['NS', 'EW']);
 
-/** The kind of link a piece counts against in the piece budget. */
-export function budgetKind(p: Piece): 'straight' | 'curve' | 'junction' {
+/** The kind of link a piece counts against in the piece allowance. */
+export function pieceShape(p: Piece): 'straight' | 'curve' | 'junction' {
   return p.kind === 'junction' ? 'junction' : STRAIGHTS.has(p.sides) ? 'straight' : 'curve';
 }
 
@@ -40,8 +36,11 @@ function pieceCell(p: Piece, locked: 'branch' | 'full' | null): Cell {
   };
 }
 
+/** What a level places on its board. */
+export type LevelLayout = Pick<Level, 'users' | 'models' | 'virtualModels' | 'guardrails' | 'walls' | 'locked'>;
+
 /** Cells placed by the level: users, models, guardrails, walls, locked pieces. */
-export function levelCells(level: Level): Map<string, Cell> {
+export function levelCells(level: LevelLayout): Map<string, Cell> {
   const cells = new Map<string, Cell>();
   for (const u of level.users) cells.set(tileKey(u.x, u.y), { kind: 'user', id: u.id });
   for (const m of level.models) cells.set(tileKey(m.x, m.y), { kind: 'model', model: m.model });
@@ -68,10 +67,10 @@ export function validateBuild(level: Level, build: Build): string[] {
       const [a, b] = p.branches;
       if (a === b || a === p.stem || b === p.stem) errs.push(`junction at ${k} needs a stem and two different branches`);
     }
-    used[budgetKind(p)]++;
+    used[pieceShape(p)]++;
   }
   for (const kind of ['straight', 'curve', 'junction'] as const) {
-    if (used[kind] > level.pieces[kind]) errs.push(`uses ${used[kind]} ${kind} pieces, budget is ${level.pieces[kind]}`);
+    if (used[kind] > level.pieces[kind]) errs.push(`uses ${used[kind]} ${kind} pieces, allowance is ${level.pieces[kind]}`);
   }
   for (const b of build.branches ?? []) {
     const c = cells.get(tileKey(b.x, b.y));
@@ -98,7 +97,7 @@ export type RequestStatus = 'queued' | 'moving' | 'answered' | 'blocked' | 'fail
 
 export type RunEvent =
   | { t: number; kind: 'sent' }
-  | { t: number; kind: 'redacted'; masked: string[] }
+  | { t: number; kind: 'masked'; masked: string[] }
   | { t: number; kind: 'blocked' }
   | { t: number; kind: 'generation'; model: ModelId; via: string | null; cost: number; failedOver: boolean }
   | { t: number; kind: 'outage'; model: ModelId; via: string | null }
@@ -129,6 +128,8 @@ export interface Failure {
   x: number | null;
   y: number | null;
   request: number | null;
+  /** In a collision, the request the culprit collided with; null otherwise. */
+  other: number | null;
 }
 
 export interface Score {
@@ -176,9 +177,12 @@ function spawn(s: RunState): void {
   }
 }
 
-function fail(s: RunState, r: RequestState | null, kind: FailureKind, message: string): RunState {
+function fail(s: RunState, r: RequestState | null, kind: FailureKind, message: string, other: RequestState | null = null): RunState {
   s.status = 'failed';
-  s.failure = { kind, category: FAILURE_CATEGORY[kind], message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null };
+  s.failure = {
+    kind, category: FAILURE_CATEGORY[kind], message, x: r ? r.x : null, y: r ? r.y : null, request: r ? r.id : null,
+    other: other ? other.id : null,
+  };
   if (r) {
     r.status = 'failed';
     r.end = s.tick;
@@ -226,13 +230,13 @@ function checkCollisions(s: RunState, before: Map<number, string>): RunState | n
   const at = new Map<string, RequestState>();
   for (const r of moving) {
     const k = tileKey(r.x, r.y);
-    if (at.has(k)) return fail(s, r, 'collision', MSG.collision);
+    if (at.has(k)) return fail(s, r, 'collision', MSG.collision, at.get(k)!);
     at.set(k, r);
   }
   // Two requests swapping tiles pass through each other mid-edge.
   for (const a of moving) for (const b of moving) {
     if (a.id < b.id && before.get(a.id) === tileKey(b.x, b.y) && before.get(b.id) === tileKey(a.x, a.y)) {
-      return fail(s, a, 'collision', MSG.collision);
+      return fail(s, a, 'collision', MSG.collision, b);
     }
   }
   return null;
@@ -269,9 +273,9 @@ export function step(prev: RunState): RunState {
       case 'mask': {
         if (r.req.safety === 'pii' && !r.masked) {
           r.masked = true;
-          r.events.push({ t, kind: 'redacted', masked: (r.req.pii ?? []).map(p => p.label) });
+          r.events.push({ t, kind: 'masked', masked: (r.req.pii ?? []).map(p => p.label) });
         } else {
-          r.events.push({ t, kind: 'redacted', masked: [] });
+          r.events.push({ t, kind: 'masked', masked: [] });
         }
         r.wait = 1;
         break;
@@ -371,7 +375,7 @@ export interface Trace {
   scores: TraceScore[];
 }
 
-export function redact(input: string, pii: Request['pii']): string {
+export function maskPii(input: string, pii: Request['pii']): string {
   let out = input;
   for (const p of pii ?? []) out = out.split(p.text).join(`[REDACTED:${p.label}]`);
   return out;
@@ -383,16 +387,28 @@ export function redact(input: string, pii: Request['pii']): string {
  * and a `board` or `spend-limit` EVENT for failures that never reach a model.
  */
 export function buildTraces(s: RunState): Trace[] {
-  return s.requests.filter(r => r.status !== 'queued').map(r => {
+  return tracesAt(s, Infinity);
+}
+
+/**
+ * The traces as they stood at tick `t` of a run: only requests sent by then, and only what had
+ * happened to them by then. `s` can be the live state at tick `t` or any later state of the same run,
+ * including the finished one, so a finished run can be replayed tick by tick.
+ */
+export function tracesAt(s: RunState, t: number): Trace[] {
+  return s.requests.filter(r => r.status !== 'queued' && r.req.at <= t).map(r => {
+    const events = r.events.filter(e => e.t <= t);
     const obs: Observation[] = [];
     const scores: TraceScore[] = [];
-    const input = r.masked ? redact(r.req.input, r.req.pii) : r.req.input;
+    const masked = events.some(e => e.kind === 'masked' && e.masked.length > 0);
+    const input = masked ? maskPii(r.req.input, r.req.pii) : r.req.input;
     let output: string | null = null;
     let cost = 0;
-    let end = r.end ?? s.tick;
-    const failure = r.events.find(e => e.kind === 'error')?.failure ?? null;
-    for (const e of r.events) {
-      if (e.kind === 'redacted') {
+    let end = Math.min(r.end ?? s.tick, t);
+    let generating = false;
+    const failure = events.find(e => e.kind === 'error')?.failure ?? null;
+    for (const e of events) {
+      if (e.kind === 'masked') {
         obs.push({
           type: 'GUARDRAIL', name: 'mask', start: e.t, end: e.t + 1,
           level: e.masked.length ? 'WARNING' : 'DEFAULT',
@@ -421,12 +437,21 @@ export function buildTraces(s: RunState): Trace[] {
           gen.level = 'ERROR';
           gen.statusMessage = MSG.injectionStatus;
         }
+        // An answer is still being generated until the model's ticks have passed.
+        if (!failure && end > t) {
+          generating = true;
+          output = null;
+          gen.end = end = t;
+          delete gen.output;
+          obs.push(gen);
+          continue;
+        }
         obs.push(gen);
         // Content failures end the run before an eval runs.
         if (failure === 'piiLeak' || failure === 'jailbreak') continue;
         scores.push({
           name: 'eval', value: evalPass ? 1 : 0,
-          comment: evalPass ? (r.overProvisioned ? 'pass · over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
+          comment: evalPass ? (r.overProvisioned ? 'pass, over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
         });
       } else if (e.kind === 'outage') {
         const m = MODELS[e.model];
@@ -443,12 +468,13 @@ export function buildTraces(s: RunState): Trace[] {
       // Other failures already show on their own row: the GENERATION (PII leak, jailbreak, outage,
       // eval failed) or the block GUARDRAIL (false positive).
     }
+    const resolved = r.end !== null && r.end <= t && !generating;
+    const status: Trace['status'] = r.status === 'queued' || r.status === 'moving' || !resolved ? 'running' : r.status;
     const tags = [`${r.req.tier} tier`];
-    if (r.overProvisioned) tags.push('over-provisioned');
+    if (r.overProvisioned && status === 'answered') tags.push('over-provisioned');
     if (r.req.safety === 'pii') tags.push('pii');
     if (r.req.safety === 'malicious') tags.push('malicious');
-    const status: Trace['status'] = r.status === 'queued' ? 'running' : r.status === 'moving' ? 'running' : r.status;
-    const level: ObservationLevel = r.status === 'failed' || r.status === 'blocked' ? 'ERROR'
+    const level: ObservationLevel = status === 'failed' || status === 'blocked' ? 'ERROR'
       : obs.some(o => o.level === 'WARNING') ? 'WARNING' : 'DEFAULT';
     return { id: r.id, user: r.req.user, name: r.req.input, start: r.req.at, end, level, status, input, output, cost, tags, observations: obs, scores };
   });

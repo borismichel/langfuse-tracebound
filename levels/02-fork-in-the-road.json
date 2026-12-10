@@ -1,8 +1,18 @@
 {
   "id": 2,
   "name": "Fork in the Road",
-  "intro": "One user, three requests, and only one way out. A <b>junction</b> sends each request down its current branch, then <b>switches</b>. <b>Slopus</b> can answer anything, but it's expensive, and the key has a <b>$8 budget</b>. Send everything to Slopus and it runs out.",
-  "goal": "New: junctions, the key budget, over-provisioning.",
+  "deck": [
+    {
+      "heading": "New: junctions",
+      "text": "A request that enters a junction by its stem leaves down the solid branch, and the junction then turns to its other branch. Click the yellow pivot to choose the branch it starts on.",
+      "illustration": "junction"
+    },
+    {
+      "heading": "New: the key budget",
+      "text": "Each model bills the key when a request reaches it, and the Budget chip shows the spend against the <b>$8</b> cap. Slopus can answer anything, but a small request sent to it is over-provisioned and costs $3.",
+      "illustration": "budget"
+    }
+  ],
   "grid": {
     "w": 9,
     "h": 5

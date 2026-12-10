@@ -50,6 +50,10 @@ _Avoid_: Switch, router, splitter
 A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed. Shown by a black border around its tile, with no label.
 _Avoid_: Fixed piece, legacy piece
 
+**Refusal**:
+The board turning down a building move in planning, such as a drop on a taken, level-placed or locked tile, or a rotation of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
+_Avoid_: Error, rejection, denial, invalid move
+
 **Collision**:
 Two requests on the same tile in the same tick. A failure, and a rule of the board rather than of the gateway.
 _Avoid_: Rate limit, conflict
@@ -114,6 +118,18 @@ _Avoid_: Tutorial, onboarding, intro screen, coach marks
 The list of all 10 levels on the title screen, each showing its best stars. Every level is open from the start, so a player can skip ahead or replay any level.
 _Avoid_: Level map, chapter list, unlocks
 
+**Progress**:
+What the game remembers about the player's play, kept only on their machine: each level's best stars, best level clock (with its failed runs) and whether its briefing deck has been seen.
+_Avoid_: Save, save game, profile, stats
+
+**Level clock**:
+The time from opening a level, briefing deck included, to its first win with at least one star, with the number of failed runs on the way. It is measured on the player's machine only, and progress keeps the best one. Player-facing text calls it the level's "time".
+_Avoid_: Timer, stopwatch, speedrun, score time
+
+**Campaign complete**:
+The screen that opens after winning level 10: each level's level clock and failed runs, with "skipped" for levels the player hasn't cleared.
+_Avoid_: Credits, end screen, results, summary
+
 **Run**:
 One deterministic playback of the player's board, tick by tick, until every request resolves or something fails. The player can't change the board during a run.
 _Avoid_: Simulation, attempt, round
@@ -126,9 +142,17 @@ _Avoid_: Turn, frame, step
 The kind of failure, named on the failure card: Safety (PII leak, jailbreak, false positive), Quality (eval failed), Cost (over budget), Provider (outage) or Board rule (collision, dead end, timeout). Board rules are game rules with no real gateway counterpart.
 _Avoid_: Error type, failure class
 
+**Failure card**:
+The card docked at the bottom of the board after a failed run, with a red left edge: the failure category badge, the failure's title, `request #n, tick t`, the sim's failure text, a one-line lesson, and Show in trace, which pins the failed trace and pulses its Error row.
+_Avoid_: Error dialog, failure toast, game-over screen
+
 **Trace**:
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path
+
+**Trace panel**:
+The product chrome's right-hand panel, drawn like Langfuse's trace view: the list of traces, the selected trace's tree of rows and a detail pane. It follows the latest event until the player pins a trace by clicking it; "Follow latest" unpins it.
+_Avoid_: Trace log, inspector, console
 
 ## Level design
 

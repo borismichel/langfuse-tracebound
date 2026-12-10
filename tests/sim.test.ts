@@ -11,7 +11,7 @@ const req = (over: Partial<Request> = {}): Request => ({
 /** A one-row corridor: user at x=0 facing E, a destination at x=len, links for the player in between. */
 function corridor(over: Partial<Level> = {}, len = 4): Level {
   return {
-    id: 1, name: 't', intro: '', goal: '', grid: { w: len + 1, h: 3 }, maxTicks: 30, keyBudget: 10,
+    id: 1, name: 't', grid: { w: len + 1, h: 3 }, maxTicks: 30, keyBudget: 10,
     pieces: { straight: 20, curve: 20, junction: 5 },
     users: [{ id: 'u', name: 'U', x: 0, y: 0, facing: 'E' }],
     models: [{ model: 'tuna', x: len, y: 0 }],
@@ -57,7 +57,7 @@ test('the key budget is shared and going over is 429 spend_limit_exceeded', () =
   assert.equal(s.spent, 2);
 });
 
-test('PII must be redacted, and the Mask costs one extra tick', () => {
+test('PII must be masked, and the Mask costs one extra tick', () => {
   const pii = req({ safety: 'pii', input: 'mail a@b.io', pii: [{ text: 'a@b.io', label: 'EMAIL' }] });
   const leak = run(corridor({ requests: [pii] }), build(lane(1, 3)));
   assert.equal(leak.failure?.kind, 'piiLeak');
@@ -65,6 +65,7 @@ test('PII must be redacted, and the Mask costs one extra tick', () => {
   const s = run(lv, build([...lane(1, 1), ...lane(3, 3)]));
   assert.equal(s.status, 'won');
   assert.equal(s.score?.latency, 5 + 1);
+  assert.deepEqual(s.requests[0].events.find(e => e.kind === 'masked'), { t: 2, kind: 'masked', masked: ['EMAIL'] });
   const [t] = buildTraces(s);
   assert.equal(t.input, 'mail [REDACTED:EMAIL]');
   assert.deepEqual(t.observations.map(o => `${o.type}:${o.level}`), ['GUARDRAIL:WARNING', 'GENERATION:DEFAULT']);
@@ -116,6 +117,19 @@ test('two requests on one tile collide', () => {
   assert.equal(run(lv, build(lane(1, 3))).failure?.kind, 'collision');
 });
 
+test('a collision names the request the culprit collided with', () => {
+  const lv = corridor({ requests: [req(), req()] });
+  const f = run(lv, build(lane(1, 3))).failure;
+  assert.equal(f?.request, 1);
+  assert.equal(f?.other, 0);
+});
+
+test('failures other than a collision name no other request', () => {
+  const f = run(corridor(), build(lane(1, 2))).failure;
+  assert.equal(f?.kind, 'deadEnd');
+  assert.equal(f?.other, null);
+});
+
 test('two users merge through a junction entered by its branches', () => {
   // u1 at (0,0) facing E and u2 at (0,2) facing E merge at a junction at (1,1) whose stem faces E.
   const lv = corridor({
@@ -156,9 +170,9 @@ test('locked pieces: no building on them, and only 🔒 junctions take a startin
   assert.equal(validateBuild(full, build([], { branches: [{ x: 1, y: 0, branch: 1 }] })).length, 1);
 });
 
-test('the piece budget is enforced', () => {
+test('the piece allowance is enforced', () => {
   const lv = corridor({ pieces: { straight: 2, curve: 0, junction: 0 } });
-  assert.deepEqual(validateBuild(lv, build(lane(1, 3))), ['uses 3 straight pieces, budget is 2']);
+  assert.deepEqual(validateBuild(lv, build(lane(1, 3))), ['uses 3 straight pieces, allowance is 2']);
 });
 
 test('unresolved requests at maxTicks time out', () => {

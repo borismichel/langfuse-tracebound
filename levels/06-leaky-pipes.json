@@ -1,8 +1,13 @@
 {
   "id": 6,
   "name": "Leaky Pipes",
-  "intro": "The Mask masks personal data, but every request that passes through it waits an <b>extra tick</b>. Only the <b>PII</b> requests need it, and the <b>$7</b> budget won't cover sending everything to <b>Sock</b>.",
-  "goal": "New: redact only the requests that need it.",
+  "deck": [
+    {
+      "heading": "New: mask only what needs it",
+      "text": "Every request that passes through the Mask waits an extra tick. Give the 🔒 <b>PII</b> requests a way through the Mask and send the clean ones straight to their model.",
+      "illustration": "mask-detour"
+    }
+  ],
   "grid": {
     "w": 10,
     "h": 7
@@ -94,7 +99,7 @@
   },
   "solutions": [
     {
-      "name": "split first, redact only PII",
+      "name": "split first, mask only PII",
       "earns": [
         "cost",
         "latency"

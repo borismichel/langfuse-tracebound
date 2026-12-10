@@ -6,7 +6,8 @@ import { Ajv } from 'ajv';
 import { checkLevel } from '../src/sim/check.ts';
 import type { Level } from '../src/sim/level.gen.ts';
 
-const dir = join(import.meta.dirname, '..', 'levels');
+// TRACEBOUND_LEVELS points the check at another folder (the build-refusal test uses it).
+const dir = process.env.TRACEBOUND_LEVELS ?? join(import.meta.dirname, '..', 'levels');
 const schema = JSON.parse(readFileSync(join(dir, 'schema.json'), 'utf8'));
 const validate = new Ajv({ allErrors: true }).compile(schema);
 const files = readdirSync(dir).filter(f => /^\d\d-.+\.json$/.test(f)).sort();
