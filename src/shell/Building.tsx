@@ -188,6 +188,7 @@ export function Building({ level, board }: Props) {
       redraw();
     };
     return {
+      cursor: 'crosshair',
       move,
       drop(cx, cy) {
         move(cx, cy);
@@ -197,6 +198,25 @@ export function Building({ level, board }: Props) {
       cancel: restore,
     };
   };
+
+  // ── The stroke hint: over a tile a stroke can start from, a faint first link and the crosshair ──
+  const hovered = useRef<Tile | null>(null);
+  const hintAt = (t: Tile | null): Piece | null => {
+    const { level, state } = live.current;
+    if (!t || state.locked || !canDrawFrom(level, state.build, t)) return null;
+    if (levelCells(level).get(tileKey(t.x, t.y))?.kind !== 'user') return drawLinks(level, state.build, [t]).laid[0] ?? null;
+    // From a desk, the first link goes on the tile in front of it: the one neighbour a stroke lays on.
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      const laid = drawLinks(level, state.build, [t, { x: t.x + dx, y: t.y + dy }]).laid[0];
+      if (laid) return laid;
+    }
+    return null;
+  };
+  useEffect(() => {
+    if (!board) return;
+    return board.onHover(t => { hovered.current = t; board.setHint(pick ? null : hintAt(t)); });
+  }, [board, pick]);
+  useEffect(() => { board?.setHint(pick ? null : hintAt(hovered.current)); }, [board, state.build, state.locked, pick]);
 
   // ── Dragging a placed piece to another tile; a locked piece refuses when let go ──
   useEffect(() => {

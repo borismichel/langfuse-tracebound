@@ -26,6 +26,8 @@ export type BoardClick = {
  * moving. A press that never moves is still a click.
  */
 export type Grab = {
+  /** A CSS cursor for the board while this grab has the pointer, e.g. a stroke's crosshair. */
+  cursor?: string;
   move(clientX: number, clientY: number): void;
   drop(clientX: number, clientY: number): void;
   cancel(): void;
@@ -36,6 +38,11 @@ export interface Board {
   setBuild(build: Build): void;
   /** A faded piece shown under the cursor while dragging from the piece list; null hides it. */
   setPreview(piece: Piece | null): void;
+  /**
+   * The stroke hint: a fainter piece than the preview, where a stroke would lay its first link,
+   * with the crosshair cursor over the board; null hides both.
+   */
+  setHint(piece: Piece | null): void;
   /** Request cubes to draw this frame. Call from an onFrame hook to animate them. */
   setRequests(requests: RequestSprite[]): void;
   /** Models in an outage: their caps turn grey and their logos fade. */
@@ -65,6 +72,8 @@ export interface Board {
    * the camera pan. Returns unsubscribe.
    */
   onGrab(fn: (tile: Tile) => Grab | null): () => void;
+  /** Called when the pointer, not pressed, moves onto another tile or off the board (null). Returns unsubscribe. */
+  onHover(fn: (tile: Tile | null) => void): () => void;
   /** Called every animation frame with performance.now(); the board redraws after. Returns unsubscribe. */
   onFrame(fn: (now: number) => void): () => void;
   readonly camera: {
@@ -169,8 +178,18 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   type Drag = { mode: 'pan' | 'orbit' | 'compass' | 'grab'; x: number; y: number; from: Camera; button: number; pivot: Tile | null; moved: boolean; id: number; grab: Grab | null };
   let drag: Drag | null = null;
   const grabs = new Set<(t: Tile) => Grab | null>();
+  const hovers = new Set<(t: Tile | null) => void>();
+  let hovered = '';
+  const hover = (t: Tile | null) => {
+    const key = t ? tileKey(t.x, t.y) : '';
+    if (key === hovered) return;
+    hovered = key;
+    for (const fn of hovers) fn(t);
+  };
   const down = (mode: Drag['mode'], e: PointerEvent, pivot: Tile | null, grab: Grab | null = null) => {
+    hover(null);
     drag = { mode, x: e.clientX, y: e.clientY, from: { ...cam }, button: e.button, pivot, moved: false, id: e.pointerId, grab };
+    svg.style.cursor = grab?.cursor ?? '';
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     e.preventDefault();
   };
@@ -185,6 +204,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   };
   const onCompassDown = (e: PointerEvent) => down('compass', e, null);
   const onMove = (e: PointerEvent) => {
+    if (!drag && e.currentTarget === svg) { hover(e.buttons ? null : tileAt(e.clientX, e.clientY)); return; }
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, f = drag.from;
     if (Math.hypot(dx, dy) >= STILL_PX) drag.moved = true;
@@ -197,6 +217,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   const onUp = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
+    svg.style.cursor = '';
     if (d.moved) { d.grab?.drop(e.clientX, e.clientY); return; }
     d.grab?.cancel();
     if (d.mode === 'compass') { reset(); return; }
@@ -210,8 +231,9 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   for (const el of [svg, compass]) {
     el.addEventListener('pointermove', onMove as EventListener);
     el.addEventListener('pointerup', onUp as EventListener);
-    el.addEventListener('pointercancel', () => { drag?.grab?.cancel(); drag = null; });
+    el.addEventListener('pointercancel', () => { drag?.grab?.cancel(); drag = null; svg.style.cursor = ''; });
   }
+  svg.addEventListener('pointerleave', () => { if (!drag) hover(null); });
   svg.addEventListener('wheel', onWheel, { passive: false });
   svg.addEventListener('contextmenu', noMenu);
   const reset = () => flyTo({ ...home }, 450);
@@ -248,13 +270,17 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
 
   const rescene = () => {
     const next = levelScene(level, build);
-    scene = { ...next, preview: scene.preview, requests: scene.requests, down: scene.down, marks: scene.marks, motion: scene.motion, spotlight: scene.spotlight };
+    scene = { ...next, preview: scene.preview, hint: scene.hint, requests: scene.requests, down: scene.down, marks: scene.marks, motion: scene.motion, spotlight: scene.spotlight };
     dirty = true;
   };
 
   return {
     setBuild(b) { build = b; rescene(); },
     setPreview(p) { scene.preview = p; dirty = true; },
+    setHint(p) {
+      scene.hint = p; dirty = true;
+      if (p) svg.dataset.stroke = 'start'; else delete svg.dataset.stroke;
+    },
     setRequests(r) { scene.requests = r; dirty = true; },
     setDown(m) { scene.down = new Set(m); dirty = true; },
     setMarks(m) { scene.marks = m; dirty = true; },
@@ -266,13 +292,14 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     tilePoint,
     onClick(fn) { clicks.add(fn); return () => clicks.delete(fn); },
     onGrab(fn) { grabs.add(fn); return () => { grabs.delete(fn); }; },
+    onHover(fn) { hovers.add(fn); return () => { hovers.delete(fn); }; },
     onFrame(fn) { frames.add(fn); return () => frames.delete(fn); },
     camera: { get: () => ({ ...cam }), flyTo, reset },
     destroy() {
       cancelAnimationFrame(raf);
       resize.disconnect();
       svg.remove(); nav.remove();
-      clicks.clear(); frames.clear(); overlays.clear(); grabs.clear();
+      clicks.clear(); frames.clear(); overlays.clear(); grabs.clear(); hovers.clear();
     },
   };
 }

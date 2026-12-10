@@ -90,6 +90,8 @@ export type Scene = {
   cells: Map<string, SceneCell>;
   /** A faded piece under the cursor while dragging from the piece list. */
   preview: Piece | null;
+  /** The stroke hint: a fainter piece where a stroke would lay its first link. */
+  hint: Piece | null;
   requests: RequestSprite[];
   /** Models in an outage: grey cap, faded logo. */
   down: ReadonlySet<ModelId>;
@@ -127,7 +129,7 @@ export function levelScene(level: ShippedLevel, build: Build = { pieces: [] }): 
     const c = cells.get(tileKey(b.x, b.y));
     if (c?.kind === 'junction') c.branch = b.branch;
   }
-  return { w: level.grid.w, h: level.grid.h, cells, preview: null, requests: [], down: new Set(), marks: [], motion: new Map(), spotlight: null };
+  return { w: level.grid.w, h: level.grid.h, cells, preview: null, hint: null, requests: [], down: new Set(), marks: [], motion: new Map(), spotlight: null };
 }
 
 /** The sides a cell's links leave by. */
@@ -410,6 +412,10 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
     const up = raised(g, s, x, y, c, inside.map(q => q.svg).join(''));
     if (up.svg) items.push({ depth: pr.depth(x + .5, y + .5), svg: `<g data-tile="${key}">${up.svg}</g>` });
     labels += up.label;
+  }
+  if (s.hint) {
+    const p = s.hint, sides = p.kind === 'link' ? ` data-sides="${p.sides}"` : '';
+    flatSvg += `<g opacity=".22" pointer-events="none" data-hint="${tileKey(p.x, p.y)}"${sides}>${tileTop(g, s, p.x, p.y, pieceCell(p, null), new Map())}</g>`;
   }
   if (s.preview) {
     const p = s.preview;
