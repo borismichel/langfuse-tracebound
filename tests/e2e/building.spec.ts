@@ -309,3 +309,34 @@ test('a stroke stops at a taken or level-placed tile with its refusal, and where
   await expect(tile(page, 2, 3)).toHaveAttribute('data-kind', 'empty');
   await expect(tile(page, 2, 2)).toHaveAttribute('data-kind', 'empty');
 });
+
+test('a stroke hint shows on a tile a stroke can start from, and nowhere a drag pans', async ({ page }) => {
+  const svg = page.getByTestId('board-slot').locator('svg.board-svg');
+  const hint = board(page).locator('[data-hint]');
+  const cursor = () => svg.evaluate(el => getComputedStyle(el).cursor);
+
+  // Over Priya's desk, the hint sits on the tile in front of it, turned to meet her.
+  await page.mouse.move(...xy(await centre(page, 0, 1)));
+  await expect(board(page).locator('[data-hint="1,1"]')).toHaveCount(1);
+  await expect(board(page).locator('[data-hint="1,1"][data-sides="EW"]')).toHaveCount(1);
+  expect(await cursor()).toBe('crosshair');
+  await page.mouse.move(...xy(await centre(page, 1, 1)));
+  await expect(board(page).locator('[data-hint="1,1"]')).toHaveCount(1);
+
+  // The empty board, where a drag pans, shows nothing.
+  await page.mouse.move(...xy(await centre(page, 5, 3)));
+  await expect(hint).toHaveCount(0);
+  expect(await cursor()).toBe('grab');
+
+  // After a stroke the hint moves on to the tile its open end points into; placed pieces show none.
+  await stroke(page, [0, 1], [1, 1], [2, 1]);
+  await page.mouse.move(...xy(await centre(page, 2, 1)));
+  await expect(hint).toHaveCount(0);
+  await page.mouse.move(...xy(await centre(page, 3, 1)));
+  await expect(board(page).locator('[data-hint="3,1"]')).toHaveCount(1);
+
+  // Opening the piece bubbles hides it.
+  await clickTile(page, 3, 1);
+  await expect(page.getByRole('group', { name: 'Place a piece' })).toBeVisible();
+  await expect(hint).toHaveCount(0);
+});

@@ -126,6 +126,10 @@ _Avoid_: Quick-place menu, radial menu, popup
 One drag during planning that lays links on the tiles the pointer crosses, as one undo step. It starts on a user's desk, or on an empty tile that an open end points into (a desk, link, junction or guardrail facing it). A turn in the stroke lays a curve, never a junction. It stops at a tile that isn't free: quietly where that tile's piece connects back, with a refusal where it doesn't, and with the "No curves left" toast when a shape runs out.
 _Avoid_: Paint, draw mode, line tool, path tool
 
+**Stroke hint**:
+The faint link, and the crosshair cursor, that show where a stroke would start while the pointer rests over a tile a stroke can start from. The link sits where the stroke's first link would go, turned to meet the open end that feeds it. Nothing marks the rest of the board, where a drag pans.
+_Avoid_: Ghost, hover preview, draw cursor
+
 **Briefing deck**:
 The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.
 _Avoid_: Tutorial, onboarding, intro screen, coach marks
