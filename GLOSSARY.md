@@ -46,6 +46,10 @@ _Avoid_: Track, rail, cable, wire
 A piece with one stem and two branches that alternates which branch it sends requests down.
 _Avoid_: Switch, router, splitter
 
+**Route**:
+The path a user's requests take across the board: from the desk through links, guardrails and junctions (each on its current branch) to a model, or off the links. On the board it is drawn in the colour of the model it reaches, and in black when it reaches none.
+_Avoid_: Pipeline, path, stream, track
+
 **Locked piece**:
 A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed. Shown by a black border around its tile, with no label.
 _Avoid_: Fixed piece, legacy piece
