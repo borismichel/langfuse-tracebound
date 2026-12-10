@@ -12,7 +12,9 @@
     "gen:types": "json2ts -i levels/schema.json -o src/sim/level.gen.ts --bannerComment \"// Generated from levels/schema.json by json-schema-to-typescript. Do not edit; run npm run gen:types.\"",
     "check": "node scripts/check-levels.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --noEmit && node --test \"tests/*.test.ts\" && npm run build && playwright test"
+    "test": "tsc --noEmit && node --test \"tests/*.test.ts\" && npm run build && playwright test",
+    "build:trailer": "vite build -c vite.trailer.config.ts",
+    "record:trailer": "node scripts/record-trailer.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

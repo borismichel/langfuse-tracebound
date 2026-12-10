@@ -444,6 +444,18 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
   return flatSvg + items.map(i => i.svg).join('') + labels + lit + (overlay ? overlay(g) : '');
 }
 
+/**
+ * One tile drawn on its own: its top, anything raised off it and its label, with route colours and
+ * connections read from the whole scene. For a piece animating apart from the board, like the
+ * trailer's pieces falling into place.
+ */
+export function drawTile(s: Scene, cam: Camera, x: number, y: number): string {
+  const c = s.cells.get(tileKey(x, y));
+  if (!c || c.kind === 'wall') return '';
+  const g = pen(projection(cam, s.w, s.h)), up = raised(g, s, x, y, c, '');
+  return tileTop(g, s, x, y, c, routeColours(s.cells)) + up.svg + up.label;
+}
+
 /** The failure ring, and once dimming, the paper overlay with the lit route, tiles and requests on top. */
 function spotlight(g: Pen, s: Scene, sp: Spotlight, reqs: { r: RequestSprite; svg: string; label: string }[], rc: RouteColours): string {
   const ring = (rad: number) => {

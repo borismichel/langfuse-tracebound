@@ -21,7 +21,8 @@ The campaign is 10 levels, from "Hello, Gateway" to "Black Friday", plus five bo
 - `src/shell/`: the Preact UI around the board (title screen, briefing decks, building, runs, traces).
 - `src/assets/`: fonts, logos and model art, all inlined at build time.
 - `levels/*.json`: level content, validated by `levels/schema.json`.
-- `scripts/`: the level check and the build version.
+- `scripts/`: the level check, the build version and the trailer recorder.
+- `trailer/`: the trailer, drawn by the board renderer from the sim and the levels (solutions included), built apart from the game.
 - `tests/`: sim and build tests (`node --test`) and end-to-end tests on the built file (`tests/e2e/`, Playwright).
 - `prototype/`: throwaway references, never imported. The art-direction and motion prototypes show the look and board motion; the iso prototype shows the interaction feel.
 
@@ -44,6 +45,8 @@ npx playwright install   # once per machine: browsers for the end-to-end tests
 | `npm test` | Type-check, the `node --test` suites in `tests/`, a build, then Playwright on the built file in Chromium, Firefox and WebKit. |
 | `npm run build` | Runs `npm run check`, then builds `dist/tracebound-v<version>.html`. A level that fails its check never ships. |
 | `npm run gen:types` | Regenerates `src/sim/level.gen.ts` after a change to `levels/schema.json`. |
+| `npm run build:trailer` | Builds the 45-second trailer into `dist/tracebound-trailer.html`. Open `/trailer/` on the dev server to watch it with a scrubber. |
+| `npm run record:trailer` | Records the built trailer frame by frame to `dist/tracebound-trailer.mp4` (1920×1080, 30 fps, no sound). Needs ffmpeg. |
 
 `npm test` and `npm run check` pass before every commit.
 
