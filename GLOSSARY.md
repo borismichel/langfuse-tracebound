@@ -55,7 +55,7 @@ A link or junction placed by the level that the player can't move, rotate or rem
 _Avoid_: Fixed piece, legacy piece
 
 **Refusal**:
-The board turning down a building move in planning, such as a drop or move onto a taken, level-placed or locked tile, or a rotation, move or removal of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
+The board turning down a building move in planning, such as a drop, move or stroke onto a taken, level-placed or locked tile, or a rotation, move or removal of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
 _Avoid_: Error, rejection, denial, invalid move
 
 **Holding pattern**:
@@ -121,6 +121,10 @@ _Avoid_: Tray, palette, inventory, toolbox
 **Piece bubbles**:
 The small round buttons, one per shape, that a click on an empty tile opens beside it during planning, each drawn like its piece list row. Picking one places that shape on the tile, as a drop would. A shape with none left shows faded. Escape or a click elsewhere closes them.
 _Avoid_: Quick-place menu, radial menu, popup
+
+**Stroke**:
+One drag during planning that lays links on the tiles the pointer crosses, as one undo step. It starts on a user's desk, or on an empty tile that an open end points into (a desk, link, junction or guardrail facing it). A turn in the stroke lays a curve, never a junction. It stops at a tile that isn't free: quietly where that tile's piece connects back, with a refusal where it doesn't, and with the "No curves left" toast when a shape runs out.
+_Avoid_: Paint, draw mode, line tool, path tool
 
 **Briefing deck**:
 The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.

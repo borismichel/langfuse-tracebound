@@ -1,4 +1,4 @@
-// Building the board in planning, from the built file: the piece list, drops, rotation, removal,
+// Building the board in planning, from the built file: the piece list, drops, strokes, rotation, removal,
 // refusals, undo and redo, and Reset. Level 1: Priya at 0,1 and Max at 0,3 face E; Sock at 8,0, Tuna at 8,4.
 import type { Page } from '@playwright/test';
 import { test, expect } from './built.ts';
@@ -242,4 +242,70 @@ test('dragging a placed piece moves it to an empty tile as one undo step; draggi
   await dragBetween(page, await centre(page, 5, 3), await centre(page, 6, 4));
   await expect(svg).not.toHaveAttribute('viewBox', view);
   await expect(page.getByRole('group', { name: 'Place a piece' })).toHaveCount(0);
+});
+
+/** Press on the first tile and drag through each of the others in turn, then let go. */
+async function stroke(page: Page, ...tiles: [number, number][]) {
+  const [first, ...rest] = tiles;
+  await page.mouse.move(...xy(await centre(page, ...first!)));
+  await page.mouse.down();
+  for (const t of rest) await page.mouse.move(...xy(await centre(page, ...t)), { steps: 6 });
+  await page.mouse.up();
+}
+
+test("a stroke from Priya's desk lays straights and a curve where it turns, as one undo step", async ({ page }) => {
+  // Out to 4,1, back over it to 3,1, then down: 4,1 is taken up again, and the turn at 3,1 is a curve.
+  await stroke(page, [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [3, 1], [3, 2]);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
+  await expect(tile(page, 2, 1)).toHaveAttribute('data-sides', 'EW');
+  await expect(tile(page, 3, 1)).toHaveAttribute('data-sides', 'SW');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-sides', 'NS');
+  await expect(tile(page, 4, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(board(page).locator('[data-kind="junction"]')).toHaveCount(0);
+  await expect(row(page, 'straight')).toContainText('×10');
+  await expect(row(page, 'curve')).toContainText('×4');
+
+  // A second stroke carries the route on from the tile its open end points into.
+  await stroke(page, [3, 3], [3, 4]);
+  await expect(tile(page, 3, 3)).toHaveAttribute('data-sides', 'NS');
+  await expect(tile(page, 3, 4)).toHaveAttribute('data-kind', 'link');
+
+  // Each stroke is one undo step.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 3, 3)).toHaveAttribute('data-kind', 'empty');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-sides', 'NS');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(board(page).locator('[data-kind="link"]')).toHaveCount(0);
+  await expect(row(page, 'straight')).toContainText('×13');
+  await expect(row(page, 'curve')).toContainText('×5');
+});
+
+test('a stroke stops at a taken or level-placed tile with its refusal, and where the curves run out', async ({ page }) => {
+  // A straight turned across Priya's lane at 3,1 is taken: the stroke stops in front of it.
+  await dropOn(page, 'straight', 3, 1);
+  await clickTile(page, 3, 1);
+  await expect(tile(page, 3, 1)).toHaveAttribute('data-sides', 'NS');
+  await stroke(page, [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]);
+  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(board(page).locator('[data-mark="3,1"]')).toHaveCount(1);
+  await expect(tile(page, 2, 1)).toHaveAttribute('data-sides', 'EW');
+  await expect(tile(page, 4, 1)).toHaveAttribute('data-kind', 'empty');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+
+  // Into the side of Max's desk is part of the level.
+  await stroke(page, [0, 1], [1, 1], [1, 2], [0, 2], [0, 3]);
+  await expect(toast(page)).toHaveText('That tile is part of the level.');
+  await expect(tile(page, 0, 2)).toHaveAttribute('data-kind', 'link');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 0, 2)).toHaveAttribute('data-kind', 'empty');
+
+  // Level 1 has 5 curves: lay them far from Max's lane, then a stroke that turns stops before the turn.
+  for (const x of [3, 4, 5, 6, 7]) await dropOn(page, 'curve', x, 0);
+  await expect(row(page, 'curve')).toContainText('×0');
+  await stroke(page, [0, 3], [1, 3], [2, 3], [2, 2]);
+  await expect(toast(page)).toHaveText('No curves left. Right-click a placed one to free it.');
+  await expect(tile(page, 1, 3)).toHaveAttribute('data-sides', 'EW');
+  await expect(tile(page, 2, 3)).toHaveAttribute('data-kind', 'empty');
+  await expect(tile(page, 2, 2)).toHaveAttribute('data-kind', 'empty');
 });
