@@ -241,8 +241,10 @@ function inset(s: Scene, x: number, y: number, d: Dir): number {
 const NEUTRAL = 'none';
 /** The model a line leads to, or 'none'. */
 const routeOf = (rc: RouteColours, key: string, seg: string): ModelId | typeof NEUTRAL => rc.get(key)?.get(seg) ?? NEUTRAL;
-const ink = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? INK : MODEL_COLOUR[m];
-const dots = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? '#B4B4AE' : MODEL_COLOUR[m];
+/** A line on no route to a model: grey, so it never reads as Sock's black. */
+export const UNROUTED = '#A3A39C';
+const ink = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? UNROUTED : MODEL_COLOUR[m];
+const dots = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? '#C4C4BE' : MODEL_COLOUR[m];
 const line = (seg: string, m: string) => ` data-line="${seg}" data-route="${m}"`;
 
 /** The printed top of a filled tile: its link, junction or destination stub, each line in its route's colour. */

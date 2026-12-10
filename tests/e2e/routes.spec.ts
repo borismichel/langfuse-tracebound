@@ -53,9 +53,10 @@ test('flipping the starting branch recolours the route at once', async ({ page }
   await expect(tile(page, 5, 2)).toHaveAttribute('data-route-off', 'slopus');
 });
 
-test('a route that reaches no model stays neutral', async ({ page }) => {
+test('a route that reaches no model stays neutral, drawn grey rather than Sock black', async ({ page }) => {
   await plan(page, { pieces: intended.pieces.slice(0, 3) });
   await expect(tile(page, 1, 2)).toHaveAttribute('data-route', 'none');
+  await expect(tile(page, 1, 2).locator('path[data-line]').first()).toHaveAttribute('stroke', '#A3A39C');
 });
 
 test('adjacent lines meet across the tile border, in 3D and top-down', async ({ page }) => {
