@@ -146,3 +146,40 @@ test('an over-provisioned answer floats a plain "+$n" and folds to "✓ answered
   expect(floats.filter(f => f.startsWith('+$'))).toEqual(['+$2']);
   expect(floats.join(' ')).not.toContain('💸');
 });
+
+/** Runs level 1's reference build through the dev hook at 2x, and waits for the win card. */
+async function winLevel1(page: Page) {
+  const level = JSON.parse(readFileSync(join(root, 'levels', '01-hello-gateway.json'), 'utf8')) as { solutions: { build: unknown }[] };
+  await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 1);
+  await page.evaluate(b => (window as unknown as { tracebound: { run(b: unknown): void } }).tracebound.run(b), level.solutions[0]!.build);
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' }).click();
+  const card = page.getByRole('dialog', { name: 'Level solved' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  return card;
+}
+
+test('a win celebrates over the board with a success toast, and the card stays clickable', async ({ page }) => {
+  const card = await winLevel1(page);
+  const burst = page.getByTestId('win-celebration');
+  await expect(burst).toBeAttached();
+  await expect(burst).toHaveAttribute('aria-hidden', 'true');
+  expect(await burst.locator('[data-confetti]').count()).toBeGreaterThan(12);
+  await expect(page.getByTestId('win-toast')).toHaveText('Level solved. Every request resolved.');
+  // While the confetti still falls, the card's buttons take the click.
+  await card.getByRole('button', { name: 'Back to planning' }).click({ timeout: 1000 });
+  await expect(card).toHaveCount(0);
+  await expect(burst).toHaveCount(0);
+  await expect(page.getByTestId('win-toast')).toHaveCount(0);
+});
+
+test('with reduced motion a win shows the toast and card, and nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await winLevel1(page);
+  await expect(page.getByTestId('win-toast')).toBeVisible();
+  await expect(page.getByTestId('win-celebration')).toHaveCount(0);
+  const moving = await page.evaluate(() => document.getAnimations()
+    .map(a => (a.effect as KeyframeEffect | null)?.target as Element | null)
+    .filter(el => el?.closest('.win-card, .win-toast, .win-celebration')).length);
+  expect(moving).toBe(0);
+  await card.getByRole('button', { name: 'Back to planning' }).click();
+});
