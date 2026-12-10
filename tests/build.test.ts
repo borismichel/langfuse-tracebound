@@ -1,9 +1,9 @@
 // Rule tests for building in planning: what the piece list lets the player place, how a dropped
-// piece turns to fit, rotation, moving, the starting branch, removal and refusals. Every edit returns
+// piece turns to fit, rotation, moving, strokes, the starting branch, removal and refusals. Every edit returns
 // the sim's own Build, so a run takes the player's board unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clickPiece, flipBranch, movePiece, piecesLeft, placePiece, removePiece, rotatePiece, type Edit } from '../src/sim/build.ts';
+import { canDrawFrom, clickPiece, drawLinks, flipBranch, movePiece, piecesLeft, placePiece, removePiece, rotatePiece, type Edit } from '../src/sim/build.ts';
 import { run, validateBuild } from '../src/sim/sim.ts';
 import type { Build, Level, Piece } from '../src/sim/level.gen.ts';
 
@@ -250,4 +250,104 @@ test("the player's build is the sim's Build: legal, and a run wins on it", () =>
   for (const x of [1, 2, 3]) b = ok(placePiece(level, b, 'straight', x, 0));
   assert.deepEqual(validateBuild(level, b), []);
   assert.equal(run(level, b).status, 'won');
+});
+
+// ── Strokes: one drag that lays links on the tiles it crosses ──
+const path = (...tiles: [number, number][]) => tiles.map(([x, y]) => ({ x, y }));
+const sides = (b: Build) => Object.fromEntries(b.pieces.map(p => [`${p.x},${p.y}`, p.kind === 'link' ? p.sides : 'junction']));
+
+test('a stroke from a desk lays straights along a corridor and joins the model quietly', () => {
+  const level = corridor();
+  const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW', '2,0': 'EW', '3,0': 'EW' });
+  assert.equal(s.reach, 5);
+  assert.equal(s.refusal, null);
+  assert.deepEqual(validateBuild(level, s.build), []);
+  assert.equal(run(level, s.build).status, 'won');
+});
+
+test('a turn in a stroke lays a curve, never a junction', () => {
+  const level = corridor({ grid: { w: 5, h: 4 } });
+  const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [2, 1], [2, 2]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW', '2,0': 'SW', '2,1': 'NS', '2,2': 'NS' });
+  assert.deepEqual(piecesLeft(level, s.build), { straight: 17, curve: 19, junction: 5 });
+});
+
+test("a stroke's last tile turns towards an open end beside it", () => {
+  const level = corridor({ models: [{ model: 'tuna', x: 2, y: 1 }] });
+  const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW', '2,0': 'SW' });
+  assert.equal(run(level, s.build).status, 'won');
+});
+
+test('a stroke stops where the curve it needs has run out, with the exhausted toast on that tile', () => {
+  const level = corridor({ grid: { w: 5, h: 4 }, pieces: { straight: 20, curve: 0, junction: 0 } });
+  const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [2, 1]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW' });
+  assert.equal(s.reach, 2);
+  assert.deepEqual(s.refusal, { tile: { x: 2, y: 0 }, refusal: { kind: 'exhausted', message: 'No curves left. Right-click a placed one to free it.' } });
+});
+
+test('a stroke stops at a straight that has run out too', () => {
+  const level = corridor({ pieces: { straight: 2, curve: 20, junction: 0 } });
+  const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [3, 0]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW', '2,0': 'EW' });
+  assert.equal(s.refusal?.refusal.kind, 'exhausted');
+  assert.deepEqual(s.refusal?.tile, { x: 3, y: 0 });
+});
+
+test('a stroke into a tile that does not connect back is refused with that tile\'s reason', () => {
+  const level = corridor({
+    grid: { w: 5, h: 4 },
+    walls: [{ x: 3, y: 0 }],
+    locked: [
+      { lock: 'branch', piece: { kind: 'junction', x: 2, y: 2, stem: 'W', branches: ['N', 'E'], branch: 0 } },
+    ],
+  });
+  const wall = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [3, 0], [4, 0]));
+  assert.deepEqual(sides(wall.build), { '1,0': 'EW', '2,0': 'EW' });
+  assert.equal(wall.reach, 3);
+  assert.deepEqual(wall.refusal, { tile: { x: 3, y: 0 }, refusal: { kind: 'level', message: 'That tile is part of the level.' } });
+
+  // The 🔒 junction's stem faces W, so entering it from the S is refused.
+  const locked = drawLinks(level, empty, path([0, 0], [1, 0], [1, 1], [1, 2], [1, 3], [2, 3], [2, 2]));
+  assert.equal(locked.refusal?.refusal.kind, 'locked');
+  assert.deepEqual(locked.refusal?.tile, { x: 2, y: 2 });
+  // Entering it by its stem joins it quietly.
+  const joined = drawLinks(level, empty, path([0, 0], [1, 0], [1, 1], [1, 2], [2, 2]));
+  assert.equal(joined.refusal, null);
+  assert.deepEqual(sides(joined.build), { '1,0': 'SW', '1,1': 'NS', '1,2': 'NE' });
+
+  // The player's own piece that doesn't face the stroke is taken.
+  const across: Build = { pieces: [{ kind: 'link', x: 2, y: 1, sides: 'NS' }] };
+  const taken = drawLinks(level, across, path([0, 0], [1, 0], [1, 1], [2, 1]));
+  assert.equal(taken.refusal?.refusal.kind, 'taken');
+});
+
+test('a stroke starts on a desk or on an empty tile an open end points into; elsewhere the board pans', () => {
+  const level = corridor({ grid: { w: 5, h: 4 }, walls: [{ x: 0, y: 3 }] });
+  const b = ok(placePiece(level, empty, 'straight', 1, 0));
+  assert.equal(canDrawFrom(level, b, { x: 0, y: 0 }), true);
+  assert.equal(canDrawFrom(level, b, { x: 2, y: 0 }), true);
+  assert.equal(canDrawFrom(level, b, { x: 2, y: 2 }), false);
+  // Beside a model or a wall, or on a taken tile, nothing starts.
+  assert.equal(canDrawFrom(level, b, { x: 4, y: 1 }), false);
+  assert.equal(canDrawFrom(level, b, { x: 1, y: 3 }), false);
+  assert.equal(canDrawFrom(level, b, { x: 1, y: 0 }), false);
+
+  // From the tile in front of the straight's open end, the stroke carries the route on.
+  const s = drawLinks(level, b, path([2, 0], [3, 0]));
+  assert.deepEqual(sides(s.build), { '1,0': 'EW', '2,0': 'EW', '3,0': 'EW' });
+  assert.equal(run(level, s.build).status, 'won');
+});
+
+test('a stroke from a desk that leaves to the side lays nothing; a stroke never lays a tile twice', () => {
+  const level = corridor({ grid: { w: 5, h: 4 } });
+  const side = drawLinks(level, empty, path([0, 0], [0, 1]));
+  assert.deepEqual(side.build.pieces, []);
+  assert.equal(side.reach, 1);
+  const loop = drawLinks(level, empty, path([0, 0], [1, 0], [1, 1], [2, 1], [2, 0], [1, 0]));
+  assert.equal(loop.reach, 5);
+  assert.equal(loop.refusal, null);
+  assert.deepEqual(Object.keys(sides(loop.build)).sort(), ['1,0', '1,1', '2,0', '2,1']);
 });

@@ -1,10 +1,10 @@
 // Building the board in planning: the piece list card, drag-to-place, the piece bubbles a click on
 // an empty tile opens, click to rotate or flip a starting branch, drag a placed piece to move it,
-// right-click to remove, refusals, undo/redo and Reset. The rules are the sim's
+// strokes that lay links along a drag, right-click to remove, refusals, undo/redo and Reset. The rules are the sim's
 // (src/sim/build.ts); this file turns pointer and key input into those edits and their feedback.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Board, Tile } from '../board/board.ts';
-import { clickPiece, fitPiece, flipBranch, movePiece, piecesLeft, placePiece, removePiece, SHAPES, BUILD_MSG, type Edit, type Shape } from '../sim/build.ts';
+import type { Board, Grab, Tile } from '../board/board.ts';
+import { canDrawFrom, clickPiece, drawLinks, fitPiece, flipBranch, movePiece, piecesLeft, placePiece, removePiece, SHAPES, BUILD_MSG, type Edit, type Shape } from '../sim/build.ts';
 import { levelCells, tileKey } from '../sim/sim.ts';
 import type { Piece } from '../sim/level.gen.ts';
 import { building, useBuilding } from './building.ts';
@@ -148,6 +148,56 @@ export function Building({ level, board }: Props) {
     });
   }, [board]);
 
+  // ── A stroke: a drag from a desk, or from an empty tile an open end points into, lays links ──
+  /**
+   * The board shows the stroke as it grows, without committing it; letting go commits it as one
+   * undo step. Going back over the stroke takes its last tile up again. The sim's `drawLinks`
+   * decides what each tile gets and where the stroke stops.
+   */
+  const strokeFrom = (b: Board, from: Tile): Grab => {
+    let path: Tile[] = [from];
+    let stroke = drawLinks(live.current.level, live.current.state.build, path);
+    let said = '';
+    const same = (p: Tile | undefined, q: Tile) => !!p && p.x === q.x && p.y === q.y;
+    /** Walk the path to `to` one tile at a time, so a fast pointer never skips a tile. */
+    const extend = (to: Tile) => {
+      for (let n = 0; n < 64; n++) {
+        const at = path[path.length - 1]!;
+        if (same(at, to)) return;
+        const dx = to.x - at.x, dy = to.y - at.y;
+        const next = Math.abs(dx) >= Math.abs(dy) ? { x: at.x + Math.sign(dx), y: at.y } : { x: at.x, y: at.y + Math.sign(dy) };
+        if (path.length > 1 && same(path[path.length - 2], next)) path = path.slice(0, -1);
+        else if (path.some(p => same(p, next))) return;
+        else path = [...path, next];
+      }
+    };
+    const redraw = () => {
+      const { level, state } = live.current;
+      stroke = drawLinks(level, state.build, path);
+      if (stroke.reach < path.length) path = path.slice(0, Math.max(1, stroke.reach));
+      b.setBuild(stroke.build);
+      const r = stroke.refusal, key = r ? `${tileKey(r.tile.x, r.tile.y)} ${r.refusal.kind}` : '';
+      if (r && key !== said) refuse(r.refusal.message, r.tile);
+      said = key;
+    };
+    const restore = () => b.setBuild(live.current.state.build);
+    const move = (cx: number, cy: number) => {
+      const t = b.tileAt(cx, cy);
+      if (!t || live.current.state.locked) return;
+      extend(t);
+      redraw();
+    };
+    return {
+      move,
+      drop(cx, cy) {
+        move(cx, cy);
+        if (live.current.state.locked || !stroke.laid.length) { restore(); return; }
+        building.commit(stroke.build);
+      },
+      cancel: restore,
+    };
+  };
+
   // ── Dragging a placed piece to another tile; a locked piece refuses when let go ──
   useEffect(() => {
     if (!board) return;
@@ -157,7 +207,7 @@ export function Building({ level, board }: Props) {
       const cell = levelCells(level).get(tileKey(from.x, from.y));
       const piece = state.build.pieces.find(p => p.x === from.x && p.y === from.y);
       const isLockedPiece = cell?.kind === 'link' || cell?.kind === 'junction';
-      if (!piece && !isLockedPiece) return null;
+      if (!piece && !isLockedPiece) return canDrawFrom(level, state.build, from) ? strokeFrom(board, from) : null;
       return {
         move(cx, cy) {
           if (!piece) return;

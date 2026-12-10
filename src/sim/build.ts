@@ -225,3 +225,108 @@ export function removePiece(level: BuildLevel, build: Build, x: number, y: numbe
   if (found.kind !== 'mine') return notMine(found);
   return { kind: 'removed', build: replace(build, found.piece, null), freed: pieceShape(found.piece) };
 }
+
+// ── Strokes ─────────────────────────────────────────────────────────────────
+
+/** What a stroke lays: the new build, the links it laid, how far along the path it got, and what stopped it. */
+export type Stroke = {
+  build: Build;
+  laid: Piece[];
+  /** How many tiles of the path the stroke took, its start and a piece it joined included. */
+  reach: number;
+  /** Why the stroke stopped short, on the tile that refused; null when it ran to the end or joined a piece. */
+  refusal: { tile: Tile; refusal: Refusal } | null;
+};
+
+const step = (a: Tile, b: Tile): Dir | null => DIRS.find(d => a.x + DX[d]! === b.x && a.y + DY[d]! === b.y) ?? null;
+const free = (b: Board, t: Tile) => onGrid(b.level, t.x, t.y) && !b.cells.has(tileKey(t.x, t.y)) && !b.mine.has(tileKey(t.x, t.y));
+
+/** Sides of an empty (x, y) that a desk, link, junction or guardrail beside it points into. Models and walls don't count. */
+function feeders(b: Board, x: number, y: number): Dir[] {
+  return DIRS.filter(d => {
+    const nx = x + DX[d]!, ny = y + DY[d]!, c = b.cells.get(tileKey(nx, ny));
+    if (!onGrid(b.level, nx, ny) || c?.kind === 'wall' || c?.kind === 'model' || c?.kind === 'virtual') return false;
+    return endsAt(b, nx, ny).includes(opp(d));
+  });
+}
+
+/** Whether a stroke starts on this tile: a user's desk, or an empty tile that an open end points into. */
+export function canDrawFrom(level: BuildLevel, build: Build, t: Tile): boolean {
+  if (!onGrid(level, t.x, t.y)) return false;
+  const b = board(level, build), c = b.cells.get(tileKey(t.x, t.y));
+  if (c) return c.kind === 'user';
+  return !b.mine.has(tileKey(t.x, t.y)) && feeders(b, t.x, t.y).length > 0;
+}
+
+/**
+ * A stroke along `path`, the tiles the pointer crossed in order, each beside the last, starting
+ * where `canDrawFrom` allows. Each tile gets a link from the side the stroke came in by to the side
+ * it leaves by: a straight where it runs on, a curve where it turns, never a junction. The last tile
+ * turns towards an open end beside it, or runs straight on. The stroke stops at a tile that isn't
+ * free: quietly where that tile's piece connects back, with its refusal where it doesn't, and with
+ * the exhausted refusal on the tile whose shape has run out.
+ */
+export function drawLinks(level: BuildLevel, build: Build, path: readonly Tile[]): Stroke {
+  const start = path[0];
+  const stop = (reach: number, refusal: Stroke['refusal'] = null): Stroke => ({ build, laid: [], reach, refusal });
+  if (!start || !canDrawFrom(level, build, start)) return stop(0);
+  const b0 = board(level, build), cell = b0.cells.get(tileKey(start.x, start.y));
+  let entry: Dir, i: number;
+  if (cell?.kind === 'user') {
+    const face = SIDE_DIR[level.users.find(u => u.id === cell.id)!.facing], first = path[1];
+    if (!first || step(start, first) !== face) return stop(1);
+    if (!free(b0, first)) {
+      if (endsAt(b0, first.x, first.y).includes(opp(face))) return stop(2);
+      return stop(1, onGrid(level, first.x, first.y) ? { tile: first, refusal: blocked(b0, first) } : null);
+    }
+    entry = opp(face); i = 1;
+  } else {
+    const open = feeders(b0, start.x, start.y), out = path[1] ? step(start, path[1]) : null;
+    const from = open.find(d => out !== null && d === opp(out)) ?? open.find(d => d !== out);
+    if (from === undefined) return stop(1);
+    entry = from; i = 0;
+  }
+
+  let cur = build;
+  const laid: Piece[] = [], seen = new Set([tileKey(start.x, start.y)]);
+  const lay = (t: Tile, a: Dir, z: Dir): Refusal | null => {
+    const shape: Shape = opp(a) === z ? 'straight' : 'curve';
+    if (piecesLeft(level, cur)[shape] <= 0) return { kind: 'exhausted', message: BUILD_MSG.exhausted(shape) };
+    const piece: Piece = { kind: 'link', x: t.x, y: t.y, sides: linkSides(a, z) };
+    cur = { ...cur, pieces: [...cur.pieces, piece] }; laid.push(piece);
+    return null;
+  };
+  const done = (reach: number, refusal: Stroke['refusal'] = null): Stroke => ({ build: cur, laid, reach, refusal });
+  /** The last tile: straight on, unless only a turn meets an open end beside it. */
+  const end = (t: Tile, a: Dir, reach: number, after: Stroke['refusal'] = null): Stroke => {
+    const open = openSides(board(level, cur), t.x, t.y);
+    const z = [opp(a), turn(a, 1), turn(a, 3)].find(d => open.includes(d)) ?? opp(a);
+    const refused = lay(t, a, z);
+    return refused ? done(reach - 1, { tile: t, refusal: refused }) : done(reach, after);
+  };
+
+  for (; i < path.length; i++) {
+    const t = path[i]!, next = path[i + 1];
+    seen.add(tileKey(t.x, t.y));
+    const out = next ? step(t, next) : null;
+    if (!next || out === null || out === entry || seen.has(tileKey(next.x, next.y))) return end(t, entry, i + 1);
+    const b = board(level, cur);
+    if (!free(b, next)) {
+      if (onGrid(level, next.x, next.y) && endsAt(b, next.x, next.y).includes(opp(out))) {
+        const refused = lay(t, entry, out);
+        return refused ? done(i, { tile: t, refusal: refused }) : done(i + 2);
+      }
+      return end(t, entry, i + 1, onGrid(level, next.x, next.y) ? { tile: next, refusal: blocked(b, next) } : null);
+    }
+    const refused = lay(t, entry, out);
+    if (refused) return done(i, { tile: t, refusal: refused });
+    entry = opp(out);
+  }
+  return done(path.length);
+}
+
+/** Why a tile that isn't free turns a stroke away: the level's reason, or taken. */
+function blocked(b: Board, t: Tile): Refusal {
+  const r = levelRefusal(b.cells.get(tileKey(t.x, t.y)));
+  return r?.kind === 'refused' ? r.refusal : { kind: 'taken', message: BUILD_MSG.taken };
+}
