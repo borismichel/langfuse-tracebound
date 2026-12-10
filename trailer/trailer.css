@@ -1,0 +1,204 @@
+/* The trailer: a 1920×1080 stage scaled to fit the window, in the game's paper, ink and model colours. */
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: block; src: url(../src/assets/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 500; font-display: block; src: url(../src/assets/fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: block; src: url(../src/assets/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; font-display: block; src: url(../src/assets/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: block; src: url(../src/assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
+
+:root {
+  --ink: #18181b; --muted: #71717a; --paper: #f6f6f3; --line: #e4e4e7;
+  --pivot: #fbff81; --slopus: #d97757; --sock: #121214; --tuna: #10a37f;
+  --pink-bg: #fce7f3; --pink: #db2777; --pink-ink: #9d174d;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0c0c0d; overflow: hidden; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper);
+  transform: translate(-50%, -50%) scale(var(--fit, 1)); transform-origin: 50% 50%; }
+body.capture #stage { transform: none; left: 0; top: 0; }
+
+.shot { position: absolute; inset: 0; display: none; }
+.shot.over { z-index: 5; }
+.layer { position: absolute; inset: 0; }
+.board { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+.fill-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Headlines */
+.headline { position: absolute; margin: 0; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; white-space: nowrap; }
+.w { display: inline-block; will-change: transform, opacity; }
+.mark { position: relative; z-index: 0; }
+.mark::before { content: ''; position: absolute; z-index: -1; left: -0.08em; right: -0.08em; bottom: 0.06em; height: 0.34em; background: var(--pivot); transform-origin: 0 50%; transform: scaleX(var(--mk, 0)); }
+.coral { color: var(--slopus); }
+.pinkt { color: var(--pink); }
+
+/* Captions: a big line at the bottom left, with a mono kicker above it. */
+.caption { position: absolute; left: 96px; bottom: 92px; opacity: 0; }
+.kicker { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 10px; }
+.caption .line { font-size: 76px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
+.caption .sub { margin-top: 14px; font-size: 28px; color: #3f3f46; }
+
+/* Chips, like the game's */
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; font-size: 24px; line-height: 34px; white-space: nowrap; border: 1.5px solid #d4d4d8; border-radius: 10px; background: #fff; }
+.chip svg { width: 24px; height: 24px; display: block; }
+.chip-pii { background: var(--pink-bg); border-color: var(--pink); color: var(--pink-ink); font-weight: 500; }
+.chip-attack { background: #ffe2e2; border-color: #dc2626; color: #9f0712; font-weight: 500; }
+.chip-outage { background: #fef9c3; border-color: #fde047; color: #713f12; }
+.chip-pass { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+.mono { font-family: var(--mono); }
+
+/* The chat card: the game's incoming request card, big. */
+.chat { position: absolute; left: 50%; top: 50%; width: 900px; padding: 34px 40px 40px; background: #fff; border-radius: 26px;
+  border: 1.5px solid rgba(24,24,27,.08); box-shadow: 0 24px 70px rgba(24,24,27,.14); transform-origin: 50% 50%; }
+.chat-head { display: flex; align-items: center; gap: 14px; font-size: 26px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 24px; }
+.chat-name { font-weight: 600; }
+.chat-n { font-family: var(--mono); color: var(--muted); }
+.chat-head .chip { font-size: 21px; line-height: 30px; }
+.chat-text { margin-top: 24px; font-size: 44px; line-height: 1.28; letter-spacing: -0.01em; min-height: 2.56em; }
+.pii { border-radius: 6px; padding: 0 4px; margin: 0 -4px; transition: none; }
+.caret { display: inline-block; width: 3px; height: 1em; background: var(--ink); vertical-align: -0.12em; margin-left: 2px; }
+.chat-cover { position: absolute; inset: 0; border-radius: inherit; background: var(--slopus); opacity: 0; }
+.chat-label { position: absolute; left: 0; right: 0; text-align: center; top: 170px; font-family: var(--mono); font-size: 24px; color: var(--muted); }
+
+/* Callouts on the board */
+.callout { position: absolute; left: 0; top: 0; opacity: 0; }
+.callout .chip { font-size: 34px; line-height: 44px; padding: 6px 18px; box-shadow: 0 10px 30px rgba(24,24,27,.15); }
+.leader { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+
+/* The inspector: a floating card with a request's input */
+.panel { position: absolute; background: rgba(255,255,255,.96); border: 1.5px solid rgba(24,24,27,.08); border-radius: 22px; box-shadow: 0 18px 50px rgba(24,24,27,.12); opacity: 0; }
+.panel h3 { margin: 0 0 12px; font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--muted); }
+.inspector { right: 80px; bottom: 92px; width: 620px; padding: 26px 30px; }
+.inspector p { margin: 0; font-size: 30px; line-height: 1.35; }
+.redacted { background: var(--pink-bg); color: var(--pink-ink); border: 1.5px solid var(--pink); border-radius: 8px; padding: 0 8px; font-family: var(--mono); font-size: 25px; white-space: nowrap; }
+
+/* The trace card, in Langfuse's product palette */
+.trace { right: 80px; top: 150px; width: 760px; padding: 0; overflow: hidden; }
+.trace-top { display: flex; align-items: center; gap: 12px; padding: 22px 28px; border-bottom: 1.5px solid var(--line); font-size: 24px; }
+.trace-top .name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { font-size: 20px; padding: 2px 14px; border-radius: 999px; background: #f0fdf4; color: #15803d; }
+.tile { width: 38px; height: 38px; border-radius: 9px; flex: none; display: grid; place-items: center; color: #fff; font-family: var(--mono); font-size: 17px; font-weight: 500; }
+.t-trace { background: #00a55e; } .t-guard { background: #e23f40; } .t-gen { background: #c748b2; }
+.rows { padding: 12px 28px 6px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 10px 0; font-size: 24px; opacity: 0; }
+.row .nm { font-weight: 500; }
+.row .meta { margin-left: auto; font-family: var(--mono); font-size: 20px; color: var(--muted); display: flex; gap: 14px; align-items: center; }
+.row.indent { padding-left: 40px; }
+.badge-warn { font-family: var(--sans); font-size: 18px; padding: 0 10px; line-height: 28px; border-radius: 6px; color: #894b00; background: rgb(254 249 194 / .9); }
+.evals { display: flex; gap: 12px; padding: 14px 28px 26px; border-top: 1.5px solid var(--line); flex-wrap: wrap; }
+.evals .chip { font-size: 21px; line-height: 30px; opacity: 0; }
+.trace-foot { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: #fafafa; border-top: 1.5px solid var(--line); font-size: 19px; color: var(--muted); }
+.trace-foot svg { height: 26px; width: auto; }
+
+/* Feature cuts */
+.feature-title { position: absolute; left: 96px; top: 84px; }
+.feature-title .num { font-family: var(--mono); font-size: 24px; color: var(--muted); }
+.feature-title .line { font-size: 88px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.04; margin-top: 6px; }
+.feature-title .sub { margin-top: 14px; display: flex; gap: 12px; align-items: center; font-size: 28px; color: #3f3f46; }
+.budget { position: absolute; right: 96px; top: 96px; width: 460px; padding: 22px 26px; }
+.budget .lab { display: flex; justify-content: space-between; font-size: 24px; }
+.budget .bar { margin-top: 14px; height: 14px; border-radius: 7px; background: #e4e4e7; overflow: hidden; }
+.budget .bar i { display: block; height: 100%; width: 0; background: var(--ink); border-radius: 7px; }
+
+/* Level montage */
+.lvl-label { position: absolute; left: 96px; bottom: 84px; display: flex; align-items: baseline; gap: 26px; }
+.lvl-num { font-family: var(--mono); font-size: 40px; color: var(--muted); }
+.lvl-name { font-size: 84px; font-weight: 600; letter-spacing: -0.04em; }
+.lvl-stars { position: absolute; left: 96px; bottom: 200px; display: flex; gap: 10px; }
+.star { font-size: 64px; color: #e0a800; display: inline-block; }
+.lvl-count { position: absolute; right: 96px; top: 84px; text-align: right; }
+.lvl-count .big { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; }
+.lvl-count .small { font-family: var(--mono); font-size: 24px; color: var(--muted); }
+
+/* Bonus levels */
+.bonus-title { position: absolute; left: 0; right: 0; top: 110px; text-align: center; font-size: 104px; font-weight: 600; letter-spacing: -0.045em; }
+.bonus-row { position: absolute; left: 80px; right: 80px; top: 330px; display: flex; gap: 28px; justify-content: center; }
+.bcard { position: relative; width: 330px; height: 330px; background: #fff; border-radius: 22px; border: 1.5px solid rgba(24,24,27,.08); box-shadow: 0 16px 40px rgba(24,24,27,.1); overflow: hidden; opacity: 0; }
+.bcard svg.mini { position: absolute; left: 0; top: 0; width: 330px; height: 250px; }
+.bcard .bname { position: absolute; left: 22px; bottom: 20px; font-size: 26px; font-weight: 600; }
+.bcard .bnum { position: absolute; right: 22px; bottom: 22px; font-family: var(--mono); font-size: 20px; color: var(--muted); }
+.lock { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(24,24,27,.72); }
+.lock svg { width: 86px; height: 86px; }
+.meter { position: absolute; left: 50%; top: 740px; width: 900px; margin-left: -450px; text-align: center; }
+.meter .bar { height: 22px; border-radius: 11px; background: #e4e4e7; overflow: hidden; }
+.meter .bar i { display: block; height: 100%; width: 0; background: #e0a800; border-radius: 11px; }
+.meter .txt { margin-top: 26px; font-size: 48px; font-weight: 600; letter-spacing: -0.03em; }
+.meter .txt .star-inline { color: #e0a800; }
+
+/* Dark card */
+.dark { background: var(--ink); color: #fafafa; }
+.dark .mark::before { background: var(--pivot); opacity: 1; }
+
+.end-brand { position: absolute; left: 50%; top: 250px; width: 320px; margin-left: -160px; }
+.end-brand svg { width: 100%; height: auto; display: block; }
+.end-sub { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-size: 34px; color: #3f3f46; }
+.cta { position: absolute; left: 50%; top: 640px; transform: translateX(-50%); padding: 26px 54px; border-radius: 22px; background: var(--ink); color: #fff; font-size: 56px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; box-shadow: 0 20px 60px rgba(24,24,27,.25); }
+.cta .mark::before { opacity: .9; height: .14em; bottom: -0.04em; }
+
+
+/* Player controls, hidden in capture */
+#controls { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px; display: flex; gap: 12px; align-items: center; color: #fff; font: 13px var(--mono); background: linear-gradient(transparent, rgba(0,0,0,.6)); opacity: 0; transition: opacity .2s; z-index: 100; }
+body:hover #controls { opacity: 1; }
+#controls input { flex: 1; }
+#controls button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+body.capture #controls { display: none; }
+
+/* How to play: the piece list, like the game's */
+.pieces { left: 50%; bottom: 60px; margin-left: -330px; width: 660px; padding: 18px 28px; display: flex; align-items: center; gap: 30px; font-size: 24px; }
+.pieces .ph { font-weight: 500; }
+.pc { display: flex; align-items: center; gap: 10px; }
+.pc b { font-size: 26px; font-weight: 500; }
+.pc small { font-size: 18px; color: var(--muted); }
+
+/* Cheaper or faster */
+.half { position: absolute; top: 0; width: 960px; height: 1080px; overflow: hidden; }
+.half .boardhost { position: absolute; left: 0; right: 0; top: 180px; height: 700px; }
+.half .board { width: 960px; height: 700px; }
+.half-label { position: absolute; left: 0; right: 0; bottom: 60px; text-align: center; }
+.half-label .big { line-height: 1; }
+.half-label .big { font-size: 80px; font-weight: 600; letter-spacing: -0.04em; }
+.half-label .metrics, .half-label .earn { margin-top: 16px; display: flex; gap: 12px; justify-content: center; }
+.half-label .earn .chip { font-size: 26px; }
+.divider { position: absolute; left: 958px; top: 250px; bottom: 60px; width: 4px; border-radius: 2px; background: var(--ink); transform-origin: 50% 50%; }
+.feature-title.center { left: 0; right: 0; text-align: center; top: 70px; }
+.feature-title.center .line { font-size: 80px; }
+
+/* The reel holds every shot, so a swipe and its blur move them together. */
+#reel { position: absolute; inset: 0; will-change: transform; }
+.caption.top { bottom: auto; top: 90px; }
+.strip { will-change: transform; }
+.scrim { background: radial-gradient(ellipse 1300px 520px at 0 0, rgba(246,246,243,.97) 0, rgba(246,246,243,.9) 45%, rgba(246,246,243,0) 100%); }
+
+/* Caption cards: ink on the paper board, so a change of caption registers wherever it lands. */
+.caption { padding: 26px 34px 30px; background: var(--ink); color: #fafafa; border-radius: 22px; box-shadow: 0 22px 60px rgba(24,24,27,.28); max-width: 900px; }
+.caption::after { content: ''; position: absolute; left: 34px; right: 34px; bottom: 16px; height: 4px; border-radius: 2px; background: var(--pivot); transform-origin: 0 50%; transform: scaleX(var(--rule, 0)); }
+.caption .kicker { color: var(--pivot); }
+.caption .line { font-size: 68px; }
+.caption .sub { color: #d4d4d8; }
+.caption .mark { color: var(--pivot); }
+.caption .mark::before { display: none; }
+.caption .pinkt { color: #f9a8d4; }
+.caption .coral { color: #f0a080; }
+.caption.pos-bl { left: 80px; bottom: 80px; top: auto; right: auto; }
+.caption.pos-tr { right: 80px; top: 80px; left: auto; bottom: auto; }
+.caption.pos-tl { left: 80px; top: 80px; right: auto; bottom: auto; }
+
+/* Ten levels on one screen, then the bonus row */
+.lv-wrap { position: absolute; inset: 0; transform-origin: 50% 45%; }
+.lv-head { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 96px; font-weight: 600; letter-spacing: -0.045em; }
+.lv-grid, .lv-bonus { position: absolute; left: 110px; right: 110px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+.lv-grid { top: 270px; }
+.lv-bonus { top: 730px; }
+.lv { position: relative; height: 130px; padding: 20px 24px; background: #fff; border: 1.5px solid rgba(24,24,27,.08); border-radius: 20px; box-shadow: 0 12px 32px rgba(24,24,27,.08); opacity: 0; overflow: hidden; }
+.lv-n { font-size: 20px; color: var(--muted); }
+.lv-name { display: block; margin-top: 10px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.lv-stars { position: absolute; right: 20px; top: 14px; font-size: 26px; letter-spacing: 2px; }
+.lv-stars i { font-style: normal; display: inline-block; color: #d4d4d8; }
+.lv-stars i.on { color: #e0a800; }
+.lv-bonus-head { position: absolute; left: 110px; right: 110px; top: 630px; display: flex; justify-content: space-between; align-items: center; font-size: 46px; font-weight: 600; letter-spacing: -0.03em; opacity: 0; }
+.lv-count { font-size: 28px; line-height: 40px; }
+.lv-cover { position: absolute; inset: 0; background: var(--ink); color: #e4e4e7; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 22px; }
+.caption .line { white-space: nowrap; }
+.caption { max-width: none; }
