@@ -1,0 +1,551 @@
+{
+  "id": 14,
+  "name": "Sacrifice",
+  "bonus": true,
+  "deck": [
+    {
+      "heading": "Bonus: over-provision on purpose",
+      "text": "Two junctions can't send every request to the model it needs, and the key can't pay for the obvious fix. Work out which requests to over-provision, and give up no more than you must.",
+      "illustration": "chain"
+    }
+  ],
+  "grid": {
+    "w": 9,
+    "h": 7
+  },
+  "maxTicks": 40,
+  "keyBudget": 14,
+  "pieces": {
+    "straight": 11,
+    "curve": 1,
+    "junction": 2
+  },
+  "users": [
+    {
+      "id": "gus",
+      "name": "Gus",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "sock",
+      "x": 6,
+      "y": 1
+    },
+    {
+      "model": "slopus",
+      "x": 8,
+      "y": 3
+    },
+    {
+      "model": "tuna",
+      "x": 4,
+      "y": 6
+    }
+  ],
+  "requests": [
+    {
+      "user": "gus",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's the plural of 'cactus'?",
+      "output": "Cacti, or cactuses."
+    },
+    {
+      "user": "gus",
+      "at": 2,
+      "tier": "large",
+      "safety": "clean",
+      "input": "Draft a migration plan to split our monolith's billing module into a service, with rollback steps",
+      "output": "Phase 1: carve a billing interface inside the monolith. Phase 2: dual-write to the new service behind a flag. Phase 3: switch reads, keep the monolith path warm for rollback."
+    },
+    {
+      "user": "gus",
+      "at": 4,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Explain why this React effect runs twice in development",
+      "output": "Strict Mode mounts, unmounts and remounts components in development to surface effects without cleanup."
+    },
+    {
+      "user": "gus",
+      "at": 6,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What day of the week was 1 January 2000?",
+      "output": "A Saturday."
+    },
+    {
+      "user": "gus",
+      "at": 8,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Write a SQL query for the median order value per region",
+      "output": "SELECT region, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) FROM orders GROUP BY region;"
+    },
+    {
+      "user": "gus",
+      "at": 10,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Translate 'good morning' into Italian",
+      "output": "Buongiorno."
+    }
+  ],
+  "stars": {
+    "cost": 13,
+    "latency": 21
+  },
+  "solutions": [
+    {
+      "name": "Sock first, then Slopus and Tuna in turn",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "everything to Slopus",
+      "expect": "fail:overBudget",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "one junction: Sock and Slopus",
+      "expect": "fail:overBudget",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "second junction starts on Tuna",
+      "expect": "fail:evalFailed",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first junction starts on the chain",
+      "expect": "fail:evalFailed",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "N",
+              "E"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 3,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}

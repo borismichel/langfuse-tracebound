@@ -58,6 +58,10 @@ _Avoid_: Fixed piece, legacy piece
 The board turning down a building move in planning, such as a drop or move onto a taken, level-placed or locked tile, or a rotation, move or removal of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
 _Avoid_: Error, rejection, denial, invalid move
 
+**Holding pattern**:
+A loop of two junctions and two curves that sends a request once round and back on its way, to delay it where there's no room for a detour. The first junction merges the lane, the second starts on the loop's branch, and each request entering by the stem turns it, so every other entry laps.
+_Avoid_: Roundabout, circuit, spin
+
 **Collision**:
 Two requests on the same tile in the same tick. A failure, and a rule of the board rather than of the gateway.
 _Avoid_: Rate limit, conflict

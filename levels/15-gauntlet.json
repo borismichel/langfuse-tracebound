@@ -1,0 +1,565 @@
+{
+  "id": 15,
+  "name": "Gauntlet",
+  "bonus": true,
+  "deck": [
+    {
+      "heading": "Bonus: the gauntlet",
+      "text": "Nothing new here: everything from the bonus levels at once. Ana and Ben have to cross, and only one of them has room to wait.",
+      "illustration": "merge"
+    }
+  ],
+  "grid": {
+    "w": 9,
+    "h": 9
+  },
+  "maxTicks": 40,
+  "keyBudget": 7,
+  "pieces": {
+    "straight": 12,
+    "curve": 4,
+    "junction": 2
+  },
+  "users": [
+    {
+      "id": "ana",
+      "name": "Ana",
+      "x": 0,
+      "y": 4,
+      "facing": "E"
+    },
+    {
+      "id": "ben",
+      "name": "Ben",
+      "x": 4,
+      "y": 0,
+      "facing": "S"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 8,
+      "y": 4
+    },
+    {
+      "model": "sock",
+      "x": 4,
+      "y": 8
+    }
+  ],
+  "guardrails": [
+    {
+      "kind": "mask",
+      "x": 4,
+      "y": 4
+    }
+  ],
+  "walls": [
+    {
+      "x": 0,
+      "y": 3
+    },
+    {
+      "x": 1,
+      "y": 3
+    },
+    {
+      "x": 2,
+      "y": 3
+    },
+    {
+      "x": 0,
+      "y": 5
+    },
+    {
+      "x": 1,
+      "y": 5
+    },
+    {
+      "x": 3,
+      "y": 0
+    },
+    {
+      "x": 5,
+      "y": 0
+    },
+    {
+      "x": 3,
+      "y": 1
+    },
+    {
+      "x": 5,
+      "y": 1
+    },
+    {
+      "x": 3,
+      "y": 2
+    },
+    {
+      "x": 5,
+      "y": 2
+    },
+    {
+      "x": 3,
+      "y": 3
+    },
+    {
+      "x": 5,
+      "y": 3
+    },
+    {
+      "x": 8,
+      "y": 3
+    },
+    {
+      "x": 8,
+      "y": 5
+    },
+    {
+      "x": 3,
+      "y": 8
+    },
+    {
+      "x": 5,
+      "y": 8
+    },
+    {
+      "x": 0,
+      "y": 6
+    },
+    {
+      "x": 1,
+      "y": 6
+    },
+    {
+      "x": 2,
+      "y": 6
+    },
+    {
+      "x": 3,
+      "y": 6
+    }
+  ],
+  "requests": [
+    {
+      "user": "ana",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "How do you spell 'rhythm'?",
+      "output": "R-H-Y-T-H-M."
+    },
+    {
+      "user": "ben",
+      "at": 0,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Explain what a database index does and when it slows writes",
+      "output": "An index is a sorted lookup that speeds reads; every insert or update has to maintain it, so heavy writes pay for it."
+    },
+    {
+      "user": "ben",
+      "at": 2,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Write a Python one-liner to reverse a list in place",
+      "output": "items.reverse()"
+    },
+    {
+      "user": "ana",
+      "at": 5,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's 20% of 45?",
+      "output": "9."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 19
+  },
+  "solutions": [
+    {
+      "name": "Ana takes one lap, then crosses at the Mask",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 4,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 4,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 6,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 7,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "straight across",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 6,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 7,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ana's two-tile detour",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 6,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 7,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "holding pattern starts on the way out",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 2,
+            "y": 4,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 4,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 5,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 5,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 6,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 7,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ]
+}
