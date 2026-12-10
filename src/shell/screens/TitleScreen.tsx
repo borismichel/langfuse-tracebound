@@ -1,8 +1,8 @@
 // Title screen: the Langfuse wordmark, the name and subtitle, the version, and the level select,
-// over a finished gateway board drifting slowly in the background. Every campaign level is
+// over a backdrop of routes running in from the edges, with requests travelling along them. Every campaign level is
 // open and shows its best stars; the bonus levels follow, open once the player holds enough stars.
 import wordmark from '../../assets/logos/langfuse-by-clickhouse.svg?raw';
-import { titleBoard } from '../../board/illustrations.ts';
+import { titleBackdrop } from '../titleBackdrop.ts';
 import { BestStars } from '../BestStars.tsx';
 import { BonusLevels } from '../BonusLevels.tsx';
 import type { ShippedLevel } from '../levels.ts';
@@ -14,14 +14,14 @@ type Props = {
   onPlay: (id: number) => void;
 };
 
-/** Drawn once: the board never changes. */
-const board = titleBoard();
+/** Drawn once: the backdrop never changes. */
+const backdrop = titleBackdrop();
 
 export function TitleScreen({ levels, onPlay }: Props) {
   const progress = useProgress();
   return (
     <main class="title">
-      <div class="title-board" aria-hidden="true" dangerouslySetInnerHTML={{ __html: board }} />
+      <div class="title-board" aria-hidden="true" dangerouslySetInnerHTML={{ __html: backdrop }} />
       <div class="title-brand" role="img" aria-label="Langfuse by ClickHouse"
         dangerouslySetInnerHTML={{ __html: wordmark }} />
       <h1 class="title-name">Tracebound</h1>

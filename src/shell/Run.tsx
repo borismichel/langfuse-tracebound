@@ -122,10 +122,10 @@ function spritesAt(p: Playback, level: ShippedLevel, now: number): RequestSprite
   level.requests.forEach((req, id) => {
     const pose = requestAt(p, id, now);
     if (!pose) return;
-    // A masked request leaves the tunnel without its PII tag.
+    // A masked request leaves the tunnel without its PII tag, wearing the Mask's pink sticker instead.
     const masked = p.events.some(e => e.kind === 'masked' && e.request === id && e.masked.length && now >= e.t + 1);
     out.push({
-      n: id + 1, model: modelForTier(req.tier).id, safety: masked ? 'clean' : req.safety,
+      n: id + 1, model: modelForTier(req.tier).id, safety: masked ? 'clean' : req.safety, masked,
       x: pose.x, y: pose.y, scale: pose.scale, lift: pose.lift, failed: pose.failed,
     });
   });

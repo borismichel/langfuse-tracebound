@@ -238,33 +238,3 @@ function boardSvg(ill: Board, id: string, touch: boolean): string {
   const vb = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0].map(n => n.toFixed(1)).join(' ');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" data-illustration="${id}">${drawScene(scene, cam, ill.notes ? g => ill.notes!(g, touch) : undefined)}</svg>`;
 }
-
-const lane = (from: number, to: number, y: number): Piece[] => Array.from({ length: to - from + 1 }, (_, i) => link(from + i, y, 'EW'));
-
-/** The title screen's background: a finished gateway, three users routed to the three models, one through the Mask. */
-const TITLE: Board = {
-  board: {
-    grid: { w: 14, h: 8 },
-    users: [user('priya', 0, 1), user('max', 0, 3), user('lena', 0, 6)],
-    models: [{ model: 'sock', x: 13, y: 1 }, { model: 'tuna', x: 13, y: 4 }, { model: 'slopus', x: 13, y: 6 }],
-    guardrails: [{ kind: 'mask', x: 5, y: 6 }],
-  },
-  pieces: [
-    ...lane(1, 12, 1),
-    ...lane(1, 6, 3), link(7, 3, 'SW'), link(7, 4, 'NE'), ...lane(8, 12, 4),
-    ...lane(1, 4, 6), ...lane(6, 12, 6),
-  ],
-  requests: [
-    { n: 1, model: 'sock', safety: 'clean', x: 4.5, y: 1.5 },
-    { n: 2, model: 'sock', safety: 'clean', x: 10.5, y: 1.5 },
-    { n: 3, model: 'tuna', safety: 'clean', x: 3.5, y: 3.5 },
-    { n: 4, model: 'tuna', safety: 'clean', x: 10.5, y: 4.5 },
-    { n: 5, model: 'slopus', safety: 'pii', x: 2.5, y: 6.5 },
-    { n: 6, model: 'slopus', safety: 'clean', x: 8.5, y: 6.5 },
-  ],
-};
-
-/** The title screen's background board, drawn by the same renderer as the decks' illustrations. */
-export function titleBoard(): string {
-  return boardSvg(TITLE, 'title', false);
-}
