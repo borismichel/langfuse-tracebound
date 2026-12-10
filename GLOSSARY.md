@@ -123,8 +123,16 @@ The short set of illustrated cards (at most three) that opens a level with a new
 _Avoid_: Tutorial, onboarding, intro screen, coach marks
 
 **Level select**:
-The list of all 10 levels on the title screen, each showing its best stars. Every level is open from the start, so a player can skip ahead or replay any level.
+The list of all 10 campaign levels on the title screen, each showing its best stars, followed by the bonus levels. Every campaign level is open from the start, so a player can skip ahead or replay any level.
 _Avoid_: Level map, chapter list, unlocks
+
+**Campaign**:
+Levels 1 to 10, played in order from "Hello, Gateway" to the final exam, "Black Friday". Every campaign level can be cleared at three stars.
+_Avoid_: Story, main levels, chapters
+
+**Bonus level**:
+A level outside the campaign, listed after it, that opens once the player holds 25 stars across the campaign levels. A bonus level may ask the player to pick one star over another, so it need not be clearable at three stars. It counts towards no campaign total and has no place on campaign complete.
+_Avoid_: Extra level, secret level, DLC, challenge level
 
 **Progress**:
 What the game remembers about the player's play, kept only on their machine: each level's best stars, best level clock (with its failed runs) and whether its briefing deck has been seen.
@@ -135,7 +143,7 @@ The time from opening a level, briefing deck included, to its first win with at 
 _Avoid_: Timer, stopwatch, speedrun, score time
 
 **Campaign complete**:
-The screen that opens after winning level 10: each level's level clock and failed runs, with "skipped" for levels the player hasn't cleared.
+The screen that opens after winning level 10: each campaign level's level clock and failed runs, with "skipped" for levels the player hasn't cleared.
 _Avoid_: Credits, end screen, results, summary
 
 **Run**:

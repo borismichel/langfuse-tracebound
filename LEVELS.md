@@ -1,6 +1,6 @@
 # Tracebound: levels
 
-The campaign is 10 levels. The level JSON in [levels/](levels) is the source of truth for level content, and [levels/schema.json](levels/schema.json) is the source of truth for the format. Edit the JSON, then re-run `npm run check`. Every number here comes from the JSON and the `npm run check` output; where this document and the JSON disagree, the JSON wins. Rules are in [DESIGN.md](DESIGN.md); terms follow [GLOSSARY.md](GLOSSARY.md).
+The campaign is 10 levels, followed by one bonus level. The level JSON in [levels/](levels) is the source of truth for level content, and [levels/schema.json](levels/schema.json) is the source of truth for the format. Edit the JSON, then re-run `npm run check`. Every number here comes from the JSON and the `npm run check` output; where this document and the JSON disagree, the JSON wins. Rules are in [DESIGN.md](DESIGN.md); terms follow [GLOSSARY.md](GLOSSARY.md).
 
 Request mixes below are written as tier and safety state in send order: S, M and L are small, medium and large; 🔒 is PII and ⚠ is an Attack; `tN` is the send tick.
 
@@ -125,6 +125,26 @@ Request mixes below are written as tier and safety state in send order: S, M and
 - **Aha:** delay Ines to merge, and lengthen only the Virtual model lane so its requests miss the outage.
 - **Hard star:** both. Reference build: $13, latency 32, 29 pieces with 4 junctions.
 
+## Bonus levels
+
+Bonus levels sit outside the campaign. They are listed after level 10 and open once the player holds 25 stars across the campaign levels. They have no par time, take no part in the desk review or the playtest gate, and don't appear on campaign complete.
+
+| # | Name | New idea | Grid | Pieces (straight / curve / junction) | Budget | Cost ★ | Latency ★ | Last tick |
+|---|---|---|---|---|---|---|---|---|
+| 11 | Rush Hour | the cost star and the latency star pull against each other | 9×5 | 17 / 7 / 1 | $9 | $6 | 12 | 30 |
+
+### 11. Rush Hour
+
+- **New idea:** the cost star and the latency star pull against each other, so no build earns both. The best clear is ★★☆, and the player picks which star.
+- **Combines:** merging and collision timing (level 5) with over-provisioning (level 2).
+- **Gateway concept:** a burst of cheap traffic waits its turn at one small model, while a bigger model sits idle. Paying for the bigger model buys latency.
+- **Mix:** ravi `t0`–`t3` S, four in a row; lena `t0` S, `t1` S. Models: Tuna and Sock. Two walls leave Tuna one open side, at (7,1), so every request bound for Tuna passes there one tick at a time.
+- **Pressure:** "shortest lanes into Tuna" collides. "Hold Lena behind the burst" wins at $6 and misses latency (14). "Over-provision Lena to Sock" wins at latency 12 and misses cost ($8).
+- **Why no build earns both:** the cost star ($6) needs all six requests on Tuna. They cross (7,1) at different ticks, the first no sooner than `t7`, so the last one reaches Tuna at `t13` at the earliest and resolves at 14. Any request on Sock costs at least $7.
+- **Aha:** lengthen Lena's lane by two to wait behind Ravi's burst for the cost star, or send her to Sock for the latency star.
+- **Hard star:** either; both is impossible. Reference builds: $6, latency 14, 17 pieces with one junction; $8, latency 12, 14 pieces.
+- **Design note:** models take requests from any side, and answered requests never collide, so the two walls beside Tuna carry the level. Without them, two lanes reach Tuna side by side and both stars come back.
+
 ---
 
 ## Par times
@@ -201,6 +221,12 @@ On failure, ease the levels with the levers, re-check, and playtest again with f
 
 - Levels 4–9 each add exactly one new idea, and that idea is needed for a ⭐ clear. Level 10 adds none and is the only peak.
 - Locked pieces appear only in level 9.
+- Every campaign level can be cleared at three stars. A level whose stars pull against each other is a bonus level.
+
+**Bonus levels**
+
+- Bonus levels set `bonus: true` and are numbered 11 and up. They open at 25 campaign stars.
+- Each has a briefing deck. Its solutions together still earn both stars, and its pressure builds show why no single build does.
 - A level's budget never triggers before the failure it teaches, unless the budget is the lesson (levels 4 and 6).
 - A level with both a direct lane to a model and a Virtual model in front of that model makes the direct lane one tick shorter than the Virtual model lane.
 
@@ -210,8 +236,8 @@ On failure, ease the levels with the levers, re-check, and playtest again with f
 - Pieces are named by their sides. A link is `{kind: "link", x, y, sides}` with sides `EW`, `NS`, `NE`, `ES`, `SW` or `NW`. A junction is `{kind: "junction", x, y, stem, branches: [a, b], branch: 0 | 1}`.
 - `solutions` each name the stars they earn, and together they cover both stars. `pressure` builds each expect `fail:<kind>`, `miss-cost` or `miss-latency`. Neither ships in the game file.
 - Piece allowances are the most any reference or pressure build needs, plus 3 straights and 2 curves. Junction allowances are exact.
-- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) describe what is on screen, so re-check them after any UI change. Levels 1–9 get one; level 10 doesn't. Each card's text is one or two sentences, and its illustration id names a drawing in `src/board/illustrations.ts`. `npm run check` enforces all of this.
+- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) describe what is on screen, so re-check them after any UI change. Levels 1–9 and bonus levels get one; level 10 doesn't. Each card's text is one or two sentences, and its illustration id names a drawing in `src/board/illustrations.ts`. `npm run check` enforces all of this.
 
-**What `npm run check` enforces** beyond the schema: no overlapping tiles; `pii` and `attack` present exactly when the safety state needs them; PII text present in the input; the cost target below the budget; every solution winning and earning the stars it names; both stars reachable; every pressure build failing for its labelled reason; and an empty board failing.
+**What `npm run check` enforces** beyond the schema: no overlapping tiles; `pii` and `attack` present exactly when the safety state needs them; PII text present in the input; the cost target below the budget; every solution winning and earning the stars it names; both stars reachable; `bonus` set exactly on levels numbered after the campaign; every pressure build failing for its labelled reason; and an empty board failing.
 
 **Known gap against these rules** (the JSON passes `npm run check`, which doesn't enforce it): levels 1–3 have smaller straight and curve allowances than the +3 / +2 rule gives. Level 1 has 13 / 5 against 16 / 7, level 2 has 9 / 3 against 11 / 4, and level 3 has 14 straights against 16.

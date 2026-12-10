@@ -40,7 +40,7 @@ export const test = base.extend<{ decksSeen: boolean; game: void }>({
         let p: { version: 1; levels: Record<string, Record<string, unknown>> };
         try { p = JSON.parse(localStorage.getItem(key) ?? '') as typeof p; } catch { p = { version: 1, levels: {} }; }
         if (p?.version !== 1 || !p.levels) p = { version: 1, levels: {} };
-        for (let id = 1; id <= 10; id++) p.levels[id] = { ...p.levels[id], deckSeen: true };
+        for (let id = 1; id <= 99; id++) p.levels[id] = { ...p.levels[id], deckSeen: true };
         localStorage.setItem(key, JSON.stringify(p));
       });
     }

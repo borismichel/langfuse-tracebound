@@ -22,16 +22,20 @@
     "id": {
       "type": "integer",
       "minimum": 1,
-      "description": "Level number in the campaign, 1–10."
+      "description": "Level number: 1–10 in the campaign, 11 and up for bonus levels."
     },
     "name": {
       "type": "string"
+    },
+    "bonus": {
+      "type": "boolean",
+      "description": "A bonus level: outside the campaign, listed after it, and open once the player holds 25 campaign stars. Its solutions together still earn both stars, but no single build need earn both."
     },
     "deck": {
       "type": "array",
       "minItems": 1,
       "maxItems": 3,
-      "description": "The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 have one; the final level has none.",
+      "description": "The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 and bonus levels have one; the final level has none.",
       "items": {
         "$ref": "#/definitions/DeckCard"
       }

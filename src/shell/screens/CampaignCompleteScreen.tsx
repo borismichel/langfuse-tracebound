@@ -1,4 +1,4 @@
-// Campaign complete: opens after winning level 10. Each level's level clock and failed runs,
+// Campaign complete: opens after winning level 10. Each campaign level's level clock and failed runs,
 // with "skipped" for levels the player hasn't cleared. Read from progress, on this machine only.
 import { BestStars } from '../BestStars.tsx';
 import type { ShippedLevel } from '../levels.ts';

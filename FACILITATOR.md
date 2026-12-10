@@ -36,7 +36,7 @@ Open the file, show the title screen and the level select, and play level 1 live
 2. Point at the two requests. Each one shows, in its model's colour and logo, the model it needs. "We're not judging which model a request needs. The game tells you. Your job is to get it there."
 3. Build the two routes, press Run, and open a trace. "Every request becomes a trace. That part is exactly what the real gateway does."
 4. Say the one framing line: *everything between the users and the models is the gateway: every link, junction and guardrail. There is no gateway tile.*
-5. Tell people that every level is open, so nobody gets stuck behind a hard one.
+5. Tell people that every campaign level is open, so nobody gets stuck behind a hard one. The bonus level, Rush Hour, opens at 25 campaign stars; it trades the cost star against the latency star, so its best clear is two stars.
 
 ### Solo play (25 minutes)
 
