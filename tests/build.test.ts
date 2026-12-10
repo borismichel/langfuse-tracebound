@@ -69,7 +69,7 @@ test('drops on taken, level-placed and locked tiles are refused, each with its r
   });
   const b = ok(placePiece(level, empty, 'straight', 1, 0));
   const refusal = (x: number, y: number) => { const e = placePiece(level, b, 'curve', x, y); return e.kind === 'refused' ? e.refusal : null; };
-  assert.deepEqual(refusal(1, 0), { kind: 'taken', message: 'That tile is taken. Right-click its piece to free it.' });
+  assert.deepEqual(refusal(1, 0), { kind: 'taken', message: 'That tile is taken. Take its piece back to free it.' });
   assert.equal(refusal(2, 2)?.kind, 'level');
   assert.equal(refusal(0, 0)?.kind, 'level');
   assert.deepEqual(refusal(3, 1), { kind: 'locked', message: 'Locked by the level. Click it to set its starting branch.' });
@@ -81,7 +81,7 @@ test('a shape that has run out refuses, and says how to free one', () => {
   const b = ok(placePiece(level, empty, 'straight', 1, 0));
   assert.deepEqual(piecesLeft(level, b), { straight: 0, curve: 0, junction: 0 });
   const e = placePiece(level, b, 'curve', 2, 0);
-  assert.deepEqual(e.kind === 'refused' ? e.refusal : null, { kind: 'exhausted', message: 'No curves left. Right-click a placed one to free it.' });
+  assert.deepEqual(e.kind === 'refused' ? e.refusal : null, { kind: 'exhausted', message: 'No curves left. Take a placed one back to free it.' });
 });
 
 /** Rotate the piece at (x, y) n times and collect the distinct placements it passes through. */
@@ -285,7 +285,7 @@ test('a stroke stops where the curve it needs has run out, with the exhausted to
   const s = drawLinks(level, empty, path([0, 0], [1, 0], [2, 0], [2, 1]));
   assert.deepEqual(sides(s.build), { '1,0': 'EW' });
   assert.equal(s.reach, 2);
-  assert.deepEqual(s.refusal, { tile: { x: 2, y: 0 }, refusal: { kind: 'exhausted', message: 'No curves left. Right-click a placed one to free it.' } });
+  assert.deepEqual(s.refusal, { tile: { x: 2, y: 0 }, refusal: { kind: 'exhausted', message: 'No curves left. Take a placed one back to free it.' } });
 });
 
 test('a stroke stops at a straight that has run out too', () => {

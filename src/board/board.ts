@@ -86,6 +86,8 @@ export interface Board {
 }
 
 const STILL_PX = 5;
+/** How long a still touch is held before it counts as a right-click (removing a piece). */
+const LONG_PRESS_MS = 550;
 
 const COMPASS = `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g class="board-needle"><path d="M20 6l5 14h-10z" fill="#DC2626"/><path d="M20 34l5-14h-10z" fill="#A1A1AA"/></g><circle cx="20" cy="20" r="2" fill="#fff"/></svg>`;
 
@@ -193,7 +195,56 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     e.preventDefault();
   };
+  // ── Touch: one finger is the left button. A second finger turns the drag into a pinch (spread
+  // to zoom, move together to pan, twist to rotate); tilt stays on the compass and the 2D switch.
+  // A still press held LONG_PRESS_MS is the right button, so a long press removes a piece. ──
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { c: [number, number]; d: number; a: number } | null = null;
+  let hold: number | undefined;
+  const pinchOf = () => {
+    const [p, q] = [...touches.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    return { c: [(p.x + q.x) / 2, (p.y + q.y) / 2] as [number, number], d: Math.max(1, Math.hypot(q.x - p.x, q.y - p.y)), a: Math.atan2(q.y - p.y, q.x - p.x) };
+  };
+  const onTouchDown = (e: PointerEvent) => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 1) {
+      clearTimeout(hold);
+      hold = window.setTimeout(() => {
+        if (!drag || drag.moved || touches.size !== 1) return;
+        const d = drag; drag = null;
+        d.grab?.cancel();
+        navigator.vibrate?.(12);
+        const click: BoardClick = { tile: tileAt(d.x, d.y), pivot: d.pivot, button: 2, event: e };
+        for (const fn of clicks) fn(click);
+      }, LONG_PRESS_MS);
+      return false;
+    }
+    // The second finger: whatever the first one started (a stroke, a move) is called off.
+    clearTimeout(hold);
+    drag?.grab?.cancel();
+    drag = null;
+    if (touches.size === 2) pinch = pinchOf();
+    e.preventDefault();
+    return true;
+  };
+  const onTouchMove = (e: PointerEvent) => {
+    if (!touches.has(e.pointerId)) return false;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || touches.size !== 2) return false;
+    const now = pinchOf(), s = unitsPerPx();
+    zoomAt(now.d / pinch.d, toView(now.c[0], now.c[1]));
+    setNow({ ...cam, cx: cam.cx - (now.c[0] - pinch.c[0]) * s, cy: cam.cy - (now.c[1] - pinch.c[1]) * s, yaw: cam.yaw - (now.a - pinch.a) * 180 / Math.PI });
+    pinch = now;
+    return true;
+  };
+  const onTouchUp = (e: PointerEvent) => {
+    touches.delete(e.pointerId);
+    clearTimeout(hold);
+    if (touches.size < 2) pinch = null;
+  };
+
   const onSvgDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' && onTouchDown(e)) return;
     const p = (e.target as Element).closest?.('[data-pivot]')?.getAttribute('data-pivot');
     const pivot = p ? { x: Number(p.split(',')[0]), y: Number(p.split(',')[1]) } : null;
     if (e.shiftKey || e.button === 2) { down('orbit', e, pivot); return; }
@@ -204,6 +255,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   };
   const onCompassDown = (e: PointerEvent) => down('compass', e, null);
   const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' && onTouchMove(e)) return;
     if (!drag && e.currentTarget === svg) { hover(e.buttons ? null : tileAt(e.clientX, e.clientY)); return; }
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, f = drag.from;
@@ -215,6 +267,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     else setNow({ ...cam, yaw: f.yaw - dx * .9, pitch: f.pitch + dy * .5 });
   };
   const onUp = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') onTouchUp(e);
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     svg.style.cursor = '';
@@ -231,7 +284,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   for (const el of [svg, compass]) {
     el.addEventListener('pointermove', onMove as EventListener);
     el.addEventListener('pointerup', onUp as EventListener);
-    el.addEventListener('pointercancel', () => { drag?.grab?.cancel(); drag = null; svg.style.cursor = ''; });
+    el.addEventListener('pointercancel', (e: Event) => { onTouchUp(e as PointerEvent); drag?.grab?.cancel(); drag = null; svg.style.cursor = ''; });
   }
   svg.addEventListener('pointerleave', () => { if (!drag) hover(null); });
   svg.addEventListener('wheel', onWheel, { passive: false });

@@ -1,7 +1,8 @@
-// The Langfuse product chrome a level opens in, during planning, from the built file.
+// The level screen a level opens in, during planning, from the built file: the board full screen,
+// with the top bar, the request timeline and the trace panel floating over it.
 import type { Page } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
-import { test, expect, builtFile } from './built.ts';
+import { test, expect, builtFile, openFromMenu } from './built.ts';
 
 const open = (page: Page, name: string) =>
   page.getByRole('list', { name: 'Level select' }).getByRole('button', { name }).click();
@@ -25,11 +26,13 @@ test('a level opens in planning with its requests in send order, all dimmed', as
   for (const r of await requests.all()) await expect(r).toHaveCSS('opacity', '0.55');
 });
 
-test('the top bar shows tick, budget and resolved count', async ({ page }) => {
+test('the top bar gauges budget, latency and resolved count, with the star targets marked', async ({ page }) => {
   await open(page, 'Hello, Gateway');
-  await expect(page.getByTestId('tick-chip')).toHaveText('Tick t0');
-  await expect(page.getByTestId('budget-chip')).toHaveText('Budget $0 of $10');
-  await expect(page.getByTestId('resolved-chip')).toHaveText('Resolved 0 of 2');
+  await expect(page.getByTestId('budget-gauge')).toHaveText('Budget $0 of $10');
+  await expect(page.getByTestId('budget-gauge').locator('.gauge-bar b')).toHaveAttribute('title', 'Cost target $3');
+  await expect(page.getByTestId('latency-gauge')).toHaveText('Latency t0 target t11');
+  await expect(page.getByTestId('latency-gauge').locator('.gauge-bar b')).toHaveAttribute('title', 'Latency target t11');
+  await expect(page.getByTestId('resolved-gauge')).toHaveText('Resolved 0 of 2');
   await expect(page.getByRole('button', { name: 'How to play' })).toBeVisible();
   await expect(page.getByTestId('outage-chip')).toHaveCount(0);
 });
@@ -40,12 +43,16 @@ test('requests carry their safety markers', async ({ page }) => {
   await expect(markers).toHaveText(['🔒 PII', '⚠ Attack']);
 });
 
-test('the campaign sidebar lists all 10 campaign levels, then the bonus levels, and switches between them', async ({ page }) => {
+test('the level select menu in the top bar lists the 10 campaign levels, then the bonus levels, and switches between them', async ({ page }) => {
   await open(page, 'Hello, Gateway');
-  const sidebar = page.getByRole('complementary', { name: 'Campaign' });
-  await expect(sidebar.getByRole('list', { name: 'Campaign levels' }).getByRole('listitem')).toHaveCount(10);
-  await expect(sidebar.getByRole('list', { name: 'Bonus levels' }).getByRole('button', { name: /Rush Hour/ })).toBeDisabled();
-  await sidebar.getByRole('button', { name: /Black Friday/ }).click();
+  const menu = page.getByRole('region', { name: 'Level menu' });
+  await expect(menu).toHaveCount(0);
+  await page.getByRole('banner').getByRole('button', { name: 'Levels' }).click();
+  await expect(menu.getByRole('list', { name: 'Campaign levels' }).getByRole('listitem')).toHaveCount(10);
+  await expect(menu.getByRole('list', { name: 'Bonus levels' }).getByRole('button', { name: /Rush Hour/ })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await openFromMenu(page, /Black Friday/);
   await expect(page.getByRole('heading', { name: 'Black Friday' })).toBeVisible();
   await expect(page.getByTestId('outage-chip')).toHaveText('Sock down t26–t28');
   await expect(page.getByRole('region', { name: 'Incoming requests' }).getByRole('listitem')).toHaveCount(9);
@@ -64,7 +71,7 @@ test('shell copy follows the Langfuse palette rules', async ({ page }) => {
   const shouting = await page.evaluate(() =>
     [...document.querySelectorAll('body *')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
   expect(shouting).toBe(0);
-  for (const id of ['tick-chip', 'budget-chip', 'resolved-chip']) {
+  for (const id of ['budget-gauge', 'latency-gauge', 'resolved-gauge']) {
     for (const n of await page.getByTestId(id).locator('.mono').all()) await expect(n).toHaveCSS('font-family', /IBM Plex Mono/);
   }
 });

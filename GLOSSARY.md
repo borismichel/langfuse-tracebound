@@ -97,7 +97,7 @@ A piece placed by the level that sends each request to its primary model, or to 
 _Avoid_: Fallback router, failover
 
 **Over-provisioned**:
-A request answered by a model above its tier. Allowed, but flagged and more costly.
+A request answered by a model above its tier. Allowed, but flagged by the Right-sized eval, more costly and slower to generate.
 _Avoid_: Overkill, overflow, wrong model
 
 **Under-routed**:
@@ -105,7 +105,7 @@ A request sent to a model below its tier. The model answers, but an eval scores 
 _Avoid_: Wrong model, underpowered
 
 **Eval**:
-A score on a trace that judges whether a model's output was good enough.
+A score on an answered trace that judges one goal. Each answer gets three, named for their goals: Quality (the model was big enough for the tier; a fail fails the run), Right-sized (the model was no bigger than the tier needs; a fail is over-provisioned, and allowed) and Latency target (the trace resolved by the level's latency target). "The eval" on its own means Quality, the one a run can fail on.
 _Avoid_: Check, grade, test
 
 ## Runs and results
@@ -115,11 +115,11 @@ The phase before a run, in which the player reads the incoming requests and buil
 _Avoid_: Setup, build mode, edit mode
 
 **Piece list**:
-The card beside the board during planning that shows each shape the player can place (straight, curve, junction) with how many are left, like the parts list in a LEGO instruction. The player drags pieces from it onto the board. Player-facing text heads it "Pieces".
+The card floating at the bottom of the board during planning that shows each shape the player can place (straight, curve, junction) with how many are left, like the parts list in a LEGO instruction. The player drags pieces from it onto the board. Player-facing text heads it "Pieces".
 _Avoid_: Tray, palette, inventory, toolbox
 
 **Piece bubbles**:
-The small round buttons, one per shape, that a click on an empty tile opens beside it during planning, each drawn like its piece list row. Picking one places that shape on the tile, as a drop would. A shape with none left shows faded. Escape or a click elsewhere closes them.
+The small round buttons, one per shape, that a click (or tap) on an empty tile opens beside it during planning, each drawn like its piece list row. Picking one places that shape on the tile, as a drop would. A shape with none left shows faded. Escape or a click elsewhere closes them.
 _Avoid_: Quick-place menu, radial menu, popup
 
 **Stroke**:
@@ -131,11 +131,11 @@ The faint link, and the crosshair cursor, that show where a stroke would start w
 _Avoid_: Ghost, hover preview, draw cursor
 
 **Briefing deck**:
-The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.
+The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. A ✕ on every card closes it straight to planning. The player can reopen it from "How to play" during planning.
 _Avoid_: Tutorial, onboarding, intro screen, coach marks
 
 **Level select**:
-The list of all 10 campaign levels on the title screen, each showing its best stars, followed by the bonus levels. Every campaign level is open from the start, so a player can skip ahead or replay any level.
+The list of all 10 campaign levels, each showing its best stars, followed by the bonus levels: on the title screen, and in a menu that opens from a level's top bar. Every campaign level is open from the start, so a player can skip ahead or replay any level.
 _Avoid_: Level map, chapter list, unlocks
 
 **Campaign**:
@@ -178,8 +178,16 @@ _Avoid_: Error dialog, failure toast, game-over screen
 The Langfuse-style record of one request's path through a run: a guardrail observation if a guardrail acted on it, its generation, input, output and cost.
 _Avoid_: Log, history, path
 
+**Request timeline**:
+The panel floating on the left of a level: every request in send order on a tick ruler, with the gaps between send ticks drawn. Each request is its own chat, its input in a white bubble and the output answering it in the colour of the model that answered. Chats never fold, and during a run the timeline stays at the newest chat.
+_Avoid_: Chat log, inbox, message list, request list
+
+**Peek card**:
+On a phone-sized window, the small card a side panel shrinks to so the board stays whole: the request timeline's shows only the newest chat, under the top bar, and the trace panel's shows only the followed trace, folded, above the dock. Tapping one opens its full panel over the board; ✕ or Escape closes it.
+_Avoid_: Mini panel, preview, drawer, sheet
+
 **Trace panel**:
-The product chrome's right-hand panel, drawn like Langfuse's trace view: the list of traces, the selected trace's tree of rows and a detail pane. It follows the latest event until the player pins a trace by clicking it; "Follow latest" unpins it.
+The panel floating on the right of a level, drawn like Langfuse's trace view: one card per trace. The shown trace's card is open, with its evals, its tree of rows and a detail pane; the others are folded to one line with their evals' marks. It follows the latest event until the player pins a trace by clicking its card; "Follow latest" unpins it.
 _Avoid_: Trace log, inspector, console
 
 ## Level design

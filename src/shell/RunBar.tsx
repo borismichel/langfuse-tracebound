@@ -1,5 +1,6 @@
-// The top bar's live part: the tick, budget and resolved chips, the outage chips, and the run
+// The top bar's live part: the budget, latency and resolved gauges, the outage chips, and the run
 // controls (Run; Pause or Resume and the speed during a run; Back to planning after it).
+import type { ComponentChildren } from 'preact';
 import type { Outage } from '../sim/level.gen.ts';
 import { MODELS } from '../sim/models.ts';
 import { building } from './building.ts';
@@ -19,22 +20,45 @@ export function outageChipText(o: Outage, tick?: number): string {
   return o.to === undefined ? `${name} down from t${o.from}` : `${name} down t${o.from}–t${o.to - 1}`;
 }
 
-export function RunChips({ level }: { level: ShippedLevel }) {
+/** A gauge: a label, the number and a thin bar against its limit, with the star target marked on it. */
+function Gauge({ label, value, fill, target, targetLabel, cls, testid }: {
+  label: string; value: ComponentChildren; fill: number; target?: number; targetLabel?: string; cls: string; testid: string;
+}) {
+  const pct = (v: number) => `${Math.max(0, Math.min(1, v)) * 100}%`;
+  return (
+    <span class={cls} data-testid={testid}>
+      <span class="gauge-top"><span class="gauge-label">{label}</span> <span class="gauge-value">{value}</span></span>
+      <span class="gauge-bar" aria-hidden="true">
+        <i style={{ width: pct(fill) }} />
+        {target !== undefined && <b style={{ left: pct(target) }} title={targetLabel} />}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The top bar's gauges: the budget against the key budget (the cost target marked), the latency
+ * (the run's tick, the latency target marked) and the resolved count, then the outage chips.
+ */
+export function RunGauges({ level }: { level: ShippedLevel }) {
   const run = useRunning();
   const p = run.playback, tick = run.tick;
   const spent = p ? p.states[Math.min(tick, p.final.tick)]!.spent : 0;
-  // Over budget: the chip turns red and shakes once the run fails.
+  // Over budget: the gauge turns red and shakes once the run fails.
   const over = run.phase === 'failed' && p?.final.failure?.kind === 'overBudget';
   const resolved = p ? p.events.filter(e => (e.kind === 'answered' || e.kind === 'blocked') && e.t <= tick).length : 0;
+  const target = level.stars.latency, span = Math.max(target * 1.25, tick, 1);
+  const budgetCls = ['gauge', over ? 'gauge-over' : spent ? 'gauge-flash' : '', spent > level.stars.cost ? 'gauge-missed' : ''];
   return (
     <>
-      <span class="chip" data-testid="tick-chip">Tick <span class="mono">t{tick}</span></span>
-      <span key={over ? 'over' : spent} class={over ? 'chip chip-over' : spent ? 'chip chip-flash' : 'chip'} data-testid="budget-chip">
-        Budget <span class="mono">${spent}</span> of <span class="mono">${level.keyBudget}</span>
-      </span>
-      <span class="chip" data-testid="resolved-chip">
-        Resolved <span class="mono">{resolved}</span> of <span class="mono">{level.requests.length}</span>
-      </span>
+      <Gauge key={over ? 'over' : spent} label="Budget" testid="budget-gauge" cls={budgetCls.filter(Boolean).join(' ')}
+        fill={spent / level.keyBudget} target={level.stars.cost / level.keyBudget} targetLabel={`Cost target $${level.stars.cost}`}
+        value={<><span class="mono">${spent}</span> of <span class="mono">${level.keyBudget}</span></>} />
+      <Gauge label="Latency" testid="latency-gauge" cls={tick > target ? 'gauge gauge-missed' : 'gauge'}
+        fill={tick / span} target={target / span} targetLabel={`Latency target t${target}`}
+        value={<><span class="mono">t{tick}</span> <span class="gauge-target">target <span class="mono">t{target}</span></span></>} />
+      <Gauge label="Resolved" testid="resolved-gauge" cls="gauge" fill={resolved / level.requests.length}
+        value={<><span class="mono">{resolved}</span> of <span class="mono">{level.requests.length}</span></>} />
       {(level.outages ?? []).map((o, i) => (
         <span key={i} class="chip chip-outage" data-testid="outage-chip">
           <ModelLogo model={o.model} size={12} />{outageChipText(o, p ? tick : undefined)}

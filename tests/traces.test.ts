@@ -34,7 +34,7 @@ test('a trace opens at the tick its request is sent, with no rows yet', () => {
   assert.equal(t.output, null);
 });
 
-test('a generation runs for its model\'s ticks before the output and eval score land', () => {
+test('a generation runs for its model\'s ticks before the output and the eval scores land', () => {
   // Arrives at Sock on tick 4; Sock generates for 2 ticks.
   const s = run(corridor({ models: [{ model: 'sock', x: 4, y: 0 }] }), build(lane(1, 3)));
   assert.equal(tracesAt(s, 3)[0].observations.length, 0);
@@ -53,15 +53,37 @@ test('a generation runs for its model\'s ticks before the output and eval score 
   assert.equal(done.observations[0].output, 'hello');
   assert.equal(done.observations[0].end, 6);
   assert.equal(done.output, 'hello');
-  assert.deepEqual(done.scores.map(x => x.value), [1]);
+  // Sock answers a small request: good enough, but not right-sized.
+  assert.deepEqual(done.scores.map(x => `${x.name} ${x.value}`), ['quality 1', 'right-sized 0', 'latency-target 1']);
   assert.equal(done.status, 'answered');
   assert.equal(done.end, 6);
   assert.deepEqual(tracesAt(s, 6), buildTraces(s));
 });
 
-test('an over-provisioned answer passes its eval, with the comment in Langfuse copy style', () => {
+test('an answer is scored on three evals: quality, right-sized and latency target, in Langfuse copy style', () => {
+  const right = run(corridor(), build(lane(1, 3)));
+  assert.deepEqual(buildTraces(right)[0].scores, [
+    { name: 'quality', value: 1, comment: 'pass' },
+    { name: 'right-sized', value: 1, comment: 'pass' },
+    { name: 'latency-target', value: 1, comment: 'pass: resolved at t5, target t30' },
+  ]);
+});
+
+test('an over-provisioned answer passes quality and fails right-sized, and the run still wins', () => {
   const s = run(corridor({ models: [{ model: 'slopus', x: 4, y: 0 }] }), build(lane(1, 3)));
-  assert.deepEqual(buildTraces(s)[0].scores, [{ name: 'eval', value: 1, comment: 'pass, over-provisioned' }]);
+  assert.equal(s.status, 'won');
+  assert.deepEqual(buildTraces(s)[0].scores.slice(0, 2), [
+    { name: 'quality', value: 1, comment: 'pass' },
+    { name: 'right-sized', value: 0, comment: 'over-provisioned: small request on Slopus' },
+  ]);
+});
+
+test('a trace resolved after the level\'s latency target fails its latency eval, and the run misses the latency star', () => {
+  // Arrives at Tuna on tick 4 and resolves on tick 5, one past a target of 4.
+  const s = run(corridor({ stars: { cost: 9, latency: 4 } }), build(lane(1, 3)));
+  assert.equal(s.status, 'won');
+  assert.equal(s.score?.latencyStar, false);
+  assert.deepEqual(buildTraces(s)[0].scores[2], { name: 'latency-target', value: 0, comment: 'fail: resolved at t5, target t4' });
 });
 
 const pii = req({ safety: 'pii', input: 'mail a@b.io', pii: [{ text: 'a@b.io', label: 'EMAIL' }] });

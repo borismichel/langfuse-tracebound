@@ -1,7 +1,7 @@
 // Building the board in planning, from the built file: the piece list, drops, strokes, rotation, removal,
 // refusals, undo and redo, and Reset. Level 1: Priya at 0,1 and Max at 0,3 face E; Sock at 8,0, Tuna at 8,4.
 import type { Page } from '@playwright/test';
-import { test, expect } from './built.ts';
+import { test, expect, openFromMenu } from './built.ts';
 
 const board = (page: Page) => page.getByTestId('board-slot').getByRole('img', { name: 'Board' });
 const pieces = (page: Page) => page.getByRole('region', { name: 'Pieces' });
@@ -61,7 +61,7 @@ test('the piece list counts each shape from the allowance, and an empty row expl
   await expect(row(page, 'junction')).toHaveAttribute('data-empty', 'true');
   await expect(row(page, 'straight')).not.toHaveAttribute('data-empty');
   await row(page, 'junction').click();
-  await expect(toast(page)).toHaveText('No junctions left. Right-click a placed one to free it.');
+  await expect(toast(page)).toHaveText('No junctions left. Take a placed one back to free it.');
 });
 
 test('place, rotate, remove and undo on level 1', async ({ page }) => {
@@ -107,7 +107,7 @@ test('taken and level-placed tiles refuse a drop with a red ring and a toast; of
   await dropOn(page, 'straight', 1, 1);
   await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
   await dropOn(page, 'curve', 1, 1);
-  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(toast(page)).toHaveText('That tile is taken. Take its piece back to free it.');
   await expect(board(page).locator('[data-mark="1,1"]')).toHaveCount(1);
   await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
 
@@ -136,7 +136,7 @@ test('Reset clears the board as one undoable step', async ({ page }) => {
 });
 
 test('a 🔒 junction refuses removal and moving, but a click anywhere on it sets its starting branch; Reset puts it back', async ({ page }) => {
-  await page.getByRole('complementary', { name: 'Campaign' }).getByRole('button', { name: /Legacy Config/ }).click();
+  await openFromMenu(page, /Legacy Config/);
   // Every locked junction takes a starting branch; use the one on Hana's own line.
   await expect(board(page).locator('[data-kind="junction"][data-locked="branch"]')).toHaveCount(3);
   const locked = board(page).locator('[data-kind="junction"][data-locked="branch"][data-tile="2,3"]');
@@ -189,7 +189,7 @@ test('clicking an empty tile offers a bubble per shape; picking one places it as
   const junction = bubbles.getByRole('button', { name: /^junction/ });
   await expect(junction).toHaveAttribute('data-empty', 'true');
   await junction.click();
-  await expect(toast(page)).toHaveText('No junctions left. Right-click a placed one to free it.');
+  await expect(toast(page)).toHaveText('No junctions left. Take a placed one back to free it.');
   await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
 
   await bubbles.getByRole('button', { name: /^straight/ }).click();
@@ -228,7 +228,7 @@ test('dragging a placed piece moves it to an empty tile as one undo step; draggi
   // Onto a taken tile it is refused and stays.
   await dropOn(page, 'straight', 4, 2);
   await dragBetween(page, await centre(page, 3, 2), await centre(page, 4, 2));
-  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(toast(page)).toHaveText('That tile is taken. Take its piece back to free it.');
   await expect(tile(page, 3, 2)).toHaveAttribute('data-sides', sides);
 
   // Undo takes back the straight, then the move.
@@ -286,7 +286,7 @@ test('a stroke stops at a taken or level-placed tile with its refusal, and where
   await clickTile(page, 3, 1);
   await expect(tile(page, 3, 1)).toHaveAttribute('data-sides', 'NS');
   await stroke(page, [0, 1], [1, 1], [2, 1], [3, 1], [4, 1]);
-  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(toast(page)).toHaveText('That tile is taken. Take its piece back to free it.');
   await expect(board(page).locator('[data-mark="3,1"]')).toHaveCount(1);
   await expect(tile(page, 2, 1)).toHaveAttribute('data-sides', 'EW');
   await expect(tile(page, 4, 1)).toHaveAttribute('data-kind', 'empty');
@@ -304,7 +304,7 @@ test('a stroke stops at a taken or level-placed tile with its refusal, and where
   for (const x of [3, 4, 5, 6, 7]) await dropOn(page, 'curve', x, 0);
   await expect(row(page, 'curve')).toContainText('×0');
   await stroke(page, [0, 3], [1, 3], [2, 3], [2, 2]);
-  await expect(toast(page)).toHaveText('No curves left. Right-click a placed one to free it.');
+  await expect(toast(page)).toHaveText('No curves left. Take a placed one back to free it.');
   await expect(tile(page, 1, 3)).toHaveAttribute('data-sides', 'EW');
   await expect(tile(page, 2, 3)).toHaveAttribute('data-kind', 'empty');
   await expect(tile(page, 2, 2)).toHaveAttribute('data-kind', 'empty');

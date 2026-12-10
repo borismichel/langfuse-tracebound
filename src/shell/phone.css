@@ -1,0 +1,101 @@
+/* A level on a phone (src/shell/screens/PhoneLevel.tsx): the board stays whole, the panels shrink
+   to peek cards, and the dock holds the piece list and Run at one height. */
+
+.phone { position: absolute; inset: 0; --top: 100px; --peek: 132px; --dock: 64px; --run-w: 92px; --dock-gap: 10px; --bottom: calc(10px + var(--dock) + 64px); }
+.phone .board-host { inset: calc(var(--top) + var(--peek) + 8px) 8px var(--bottom) 8px; }
+
+/* The compact top bar: one row of menu, level and How to play, then the gauges, scrolling sideways. */
+.phone-topbar { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 8px; border-radius: 14px; }
+.phone-topbar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.phone-topbar .topbar-title { flex: 1; min-width: 0; }
+.phone-topbar .topbar-title h1 { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.phone-gauges { flex: none; justify-content: flex-start; flex-wrap: nowrap; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.phone-gauges .gauge { width: 104px; flex: none; }
+.phone-gauges .gauge-target { display: none; }
+.phone-gauges .chip { flex: none; }
+.phone .topbar-icon:disabled { opacity: .45; cursor: default; }
+
+/* The panels lose their wide-screen placement and fill the peek card that holds them. */
+.phone .timeline, .phone .trace-panel { position: static; width: auto; height: 100%; top: auto; bottom: auto; }
+.phone .timeline-list, .phone .trace-panel > .trace-list { padding-left: 0; }
+
+/* Peek cards */
+.peek-card { position: absolute; z-index: 5; cursor: pointer; }
+.peek-requests {
+  top: var(--top); left: 8px; right: 8px; height: var(--peek); overflow: hidden; display: flex; flex-direction: column;
+  padding: 8px 10px 6px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(24, 24, 27, .08); border-radius: 14px; box-shadow: 0 8px 28px rgba(24, 24, 27, .10);
+}
+.peek-traces { right: 8px; bottom: calc(10px + var(--dock) + 10px); width: min(320px, calc(100% - 16px)); }
+.peek-more { flex: none; align-self: flex-end; font-size: 11.5px; color: var(--muted); }
+.peek-traces .peek-more { position: absolute; right: 4px; top: -18px; }
+.phone[data-open='none'] .peek-card .timeline-head, .phone[data-open='none'] .peek-card .trace-heading { display: none; }
+.phone[data-open='none'] .peek-requests .timeline { flex: 1; min-height: 0; height: auto; }
+.phone[data-open='none'] .peek-requests .timeline-list { overflow: hidden; padding: 0; }
+.phone[data-open='none'] .peek-requests .timeline-list::before { display: none; }
+/* Only the newest chat (or, in planning, the first request) shows, its input and its answer. */
+.phone[data-open='none'] .peek-requests .request { display: none; }
+.phone[data-open='none'] .peek-requests .request-sent:not(:has(~ .request-sent)) { display: grid; }
+.phone[data-open='none'] .peek-requests .timeline-list:not(:has(.request-sent)) .request:first-child { display: grid; }
+.phone[data-open='none'] .peek-requests .request { grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; padding: 0; border: 0; opacity: 1; }
+.phone[data-open='none'] .peek-requests .timeline-tick, .phone[data-open='none'] .peek-requests .timeline-gap { display: none; }
+.phone[data-open='none'] .peek-requests .timeline-dot { margin-top: 0; }
+.phone[data-open='none'] .peek-requests .chat { gap: 4px; }
+.phone[data-open='none'] .peek-requests .chat-bubble { padding: 0; background: none; border: 0; box-shadow: none !important; animation: none; gap: 2px; }
+.phone[data-open='none'] .peek-requests .request-input,
+.phone[data-open='none'] .peek-requests .request-output { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; }
+.phone[data-open='none'] .peek-requests .chat-answer { justify-content: flex-start; }
+.phone[data-open='none'] .peek-requests .chat-answer .chat-bubble { max-width: 100%; padding: 4px 8px; border-radius: 4px 10px 10px 10px; }
+.phone[data-open='none'] .peek-requests .chat-answer-tuna .chat-bubble { background: #0b8a6b; }
+.phone[data-open='none'] .peek-requests .chat-answer-sock .chat-bubble { background: #121214; }
+.phone[data-open='none'] .peek-requests .chat-answer-slopus .chat-bubble { background: #c5603f; }
+.phone[data-open='none'] .peek-requests .chat-answer .request-status,
+.phone[data-open='none'] .peek-requests .chat-avatar,
+.phone[data-open='none'] .peek-requests .request-failure,
+.phone[data-open='none'] .peek-requests .request-eval { display: none; }
+/* Only the followed trace shows, folded to its head line. */
+.phone[data-open='none'] .peek-traces .trace-card:not([data-open='true']) { display: none; }
+.phone[data-open='none'] .peek-traces .trace-card-body { display: none; }
+.phone[data-open='none'] .peek-traces .panel-empty { background: rgba(255, 255, 255, .9); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+/* Opened: the panel slides up over the board. */
+.phone[data-open='requests'] .peek-requests, .phone[data-open='traces'] .peek-traces {
+  inset: var(--top) 0 0 0; width: auto; height: auto; z-index: 8; padding: 0 8px; cursor: default; background: #f6f6f3;
+  border: 0; border-radius: 0; box-shadow: none; animation: peek-up .25s ease-out;
+}
+.phone[data-open='requests'] .peek-more, .phone[data-open='traces'] .peek-more { display: none; }
+.phone[data-open='requests'] .peek-traces, .phone[data-open='traces'] .peek-requests { display: none; }
+.phone .timeline-head, .phone .trace-heading { box-shadow: none; }
+@keyframes peek-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .phone .peek-card { animation: none !important; } }
+.peek-close { position: absolute; top: calc(var(--top) + 4px); right: 12px; z-index: 9; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+
+/* The dock: the piece list shows each shape with its ×N underneath (no names), and Run matches its
+   height, with a clear gap between the two. The piece list is locked during a run, so it gives its
+   room to the run controls. */
+.phone .piece-list {
+  left: 8px; bottom: 10px; transform: none; height: var(--dock); max-width: calc(100% - 16px - var(--run-w) - var(--dock-gap));
+  overflow-x: auto; scrollbar-width: none; padding: 4px 8px; gap: 4px; border-radius: 16px; align-items: stretch;
+}
+.phone .piece-list[data-locked='true'] { display: none; }
+.phone .piece-list-heading, .phone .piece-name { display: none; }
+.phone .piece-row { grid-template-columns: auto; grid-template-rows: 1fr auto; justify-items: center; align-content: center; row-gap: 1px; padding: 2px 6px; min-width: 52px; }
+.phone .piece-row .piece-icon { grid-row: auto; }
+.phone .piece-row .piece-icon svg { width: 34px; height: 34px; }
+.phone .piece-count { font-size: 13px; line-height: 1; }
+.phone .piece-reset { align-self: center; width: 34px; height: 34px; margin-left: 2px; padding: 0; font-size: 0; border-radius: 10px; }
+.phone .piece-reset::before { content: '↺'; font-size: 17px; line-height: 34px; }
+.phone-run { position: absolute; right: 8px; bottom: 10px; z-index: 6; }
+.phone-run .topbar-run, .phone-run > .topbar-button {
+  height: var(--dock); min-width: var(--run-w); padding: 0 20px; border-radius: 16px; font-size: 15px; font-weight: 600;
+  box-shadow: 0 8px 22px rgba(24, 24, 27, .22);
+}
+.phone-run > .topbar-button:not(.topbar-run) { background: #fff; box-shadow: 0 8px 28px rgba(24, 24, 27, .12); }
+.phone-run .run-controls { height: var(--dock); gap: 4px; padding: 0 8px; background: rgba(255, 255, 255, .94); border-radius: 16px; box-shadow: 0 8px 28px rgba(24, 24, 27, .12); }
+.phone .run-speed button { padding: 4px 6px; }
+
+/* Cards on the board: the failure card spans the width, and the win card, its burst and the toast
+   drop in below the peek card, not over it. */
+.phone .failure-card { left: 8px; right: 8px; bottom: 130px; flex-wrap: wrap; gap: 8px; }
+.phone .win-card { width: min(300px, calc(100% - 32px)); top: calc(var(--top) + var(--peek) + 20px); }
+.phone .win-flash, .phone .win-ring, .phone .win-bit { top: calc(var(--top) + var(--peek) + 48px); }
+.phone .win-toast { top: calc(var(--top) + var(--peek) - 18px); z-index: 6; white-space: normal; max-width: calc(100% - 32px); text-align: center; }

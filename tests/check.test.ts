@@ -81,3 +81,12 @@ test('a level after the campaign that is not marked as a bonus level fails the c
   assert.notEqual(r.status, 0);
   assert.match(r.out, /11-rush-hour\.json\n(.*\n)*? {2}✗ .*bonus level/);
 });
+
+test('a card that teaches a click needs a touchText, and the touchText says no click', () => {
+  const noTouch = checkWith('02-', l => { delete (l.deck as Record<string, unknown>[])[0]!.touchText; });
+  assert.notEqual(noTouch.status, 0);
+  assert.match(noTouch.out, /02-fork-in-the-road\.json\n(.*\n)*? {2}✗ .*needs a touchText/);
+  const clicky = checkWith('02-', l => { (l.deck as Record<string, unknown>[])[0]!.touchText = 'Click the pivot.'; });
+  assert.notEqual(clicky.status, 0);
+  assert.match(clicky.out, /✗ .*touchText mentions a click/);
+});

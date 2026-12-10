@@ -62,9 +62,15 @@ export function lintLevel(level: Level): Finding[] {
   if (level.id !== FINAL_LEVEL && !level.deck) bad('levels 1–9 and bonus levels need a briefing deck');
   (level.deck ?? []).forEach((c, i) => {
     const at = `briefing deck card ${i + 1}`;
-    if (/<(?!\/?b>)/.test(c.text)) bad(`${at}: text may only use <b> tags`);
-    const sentences = c.text.replace(/<\/?b>/g, '').match(/[.!?](?=\s|$)/g)?.length ?? 0;
-    if (sentences < 1 || sentences > 2) bad(`${at}: text has ${sentences} sentences, not one or two`);
+    // A card that teaches a click says it again for touch-first devices, with no click in it.
+    if (/click/i.test(c.text) && !c.touchText) bad(`${at}: text mentions a click, so it needs a touchText`);
+    if (c.touchText && /click/i.test(c.touchText)) bad(`${at}: touchText mentions a click`);
+    for (const [field, text] of [['text', c.text], ['touchText', c.touchText]] as const) {
+      if (text === undefined) continue;
+      if (/<(?!\/?b>)/.test(text)) bad(`${at}: ${field} may only use <b> tags`);
+      const sentences = text.replace(/<\/?b>/g, '').match(/[.!?](?=\s|$)/g)?.length ?? 0;
+      if (sentences < 1 || sentences > 2) bad(`${at}: ${field} has ${sentences} sentences, not one or two`);
+    }
   });
   if (!(level.stars.cost < level.keyBudget)) bad(`cost target $${level.stars.cost} is not below the key budget $${level.keyBudget}`);
   const earned = new Set(level.solutions.flatMap(s => s.earns));

@@ -5,6 +5,7 @@
     {
       "heading": "New: locked pieces",
       "text": "Pieces with a black outline came with the level, and you can't move, turn or take them back. A locked junction still lets you click it to set the branch it starts on.",
+      "touchText": "Pieces with a black outline came with the level, and you can't move, turn or take them back. A locked junction still lets you tap it to set the branch it starts on.",
       "illustration": "locked"
     }
   ],

@@ -74,3 +74,15 @@ test('the deck follows the Langfuse palette rules', async ({ page }) => {
   await expect(d.getByTestId('deck-level').locator('.mono')).toHaveCSS('font-family', /IBM Plex Mono/);
   await expect(d.getByTestId('deck-level-name')).toHaveText('Hello, Gateway');
 });
+
+test('the ✕ closes the deck from any card, straight to planning, and the deck counts as seen', async ({ page }) => {
+  await openLevel1(page);
+  const d = deck(page);
+  await expect(d.getByRole('img', { name: 'Card 1 of 3' })).toBeVisible();
+  await d.getByRole('button', { name: 'Close' }).click();
+  await expect(d).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Pieces' })).toBeVisible();
+  await page.reload();
+  await openLevel1(page);
+  await expect(deck(page)).toHaveCount(0);
+});

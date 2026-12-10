@@ -59,18 +59,21 @@ const tree = (page: Page) => rows(page).evaluateAll(els => els.map(e => [
   e.querySelector('[data-testid=level-badge]')?.textContent,
 ].filter(Boolean).join(' ')));
 
-const shapes: { name: string; run: ShowRun; tree: string[]; row: number; detail: string[]; metrics?: string[] }[] = [
+type Eval = [name: 'quality' | 'right-sized' | 'latency-target', state: 'pass' | 'fail' | 'flag', comment: string];
+const shapes: { name: string; run: ShowRun; tree: string[]; row: number; detail: string[]; metrics?: string[]; evals?: Eval[] }[] = [
   {
-    name: 'an answer with its eval score',
+    name: 'an answer with its evals',
     run: { level: corridor({ models: [{ model: 'sock', x: 4, y: 0 }], requests: [req({ tier: 'medium' })] }), build: full },
-    tree: ['TRACE #1 Uma', 'GENERATION Sock'], row: 1, metrics: ['2t', '$2', 'eval 1'],
-    detail: ['hi', 'hello', 'eval 1', 'pass', 'medium'],
+    tree: ['TRACE #1 Uma', 'GENERATION Sock'], row: 1, metrics: ['2t', '$2'],
+    detail: ['hi', 'hello', 'medium'],
+    evals: [['quality', 'pass', 'pass'], ['right-sized', 'pass', 'pass'], ['latency-target', 'pass', 'pass: resolved at t6, target t30']],
   },
   {
     name: 'an over-provisioned answer',
     run: { level: corridor({ models: [{ model: 'slopus', x: 4, y: 0 }] }), build: full },
-    tree: ['TRACE #1 Uma', 'GENERATION Slopus'], row: 1, metrics: ['3t', '$3', 'eval 1', 'over-provisioned'],
-    detail: ['pass, over-provisioned'],
+    tree: ['TRACE #1 Uma', 'GENERATION Slopus'], row: 1, metrics: ['3t', '$3', 'over-provisioned'],
+    detail: ['over-provisioned'],
+    evals: [['quality', 'pass', 'pass'], ['right-sized', 'flag', 'over-provisioned: small request on Slopus'], ['latency-target', 'pass', 'pass: resolved at t7, target t30']],
   },
   {
     name: 'a mask that masked something',
@@ -107,8 +110,9 @@ const shapes: { name: string; run: ShowRun; tree: string[]; row: number; detail:
   {
     name: 'a failed eval',
     run: { level: corridor({ requests: [req({ tier: 'medium' })] }), build: full },
-    tree: ['TRACE #1 Uma Error', 'GENERATION Tuna'], row: 1, metrics: ['1t', '$1', 'eval 0'],
-    detail: ['eval 0', 'fail: needs medium-tier reasoning'],
+    tree: ['TRACE #1 Uma Error', 'GENERATION Tuna'], row: 1, metrics: ['1t', '$1'],
+    detail: ['hello'],
+    evals: [['quality', 'fail', 'fail: needs medium-tier reasoning'], ['right-sized', 'fail', 'under-routed: medium request on Tuna']],
   },
   {
     name: 'a model outage',
@@ -150,6 +154,13 @@ for (const s of shapes) {
     await expect(row).toHaveAttribute('aria-selected', 'true');
     if (s.metrics) await expect(row.locator('.tree-metrics > *')).toHaveText(s.metrics);
     for (const text of s.detail) await expect(detail(page)).toContainText(text);
+    if (s.evals) {
+      for (const [name, state, comment] of s.evals) {
+        const e = panel(page).locator(`[data-testid=eval-score][data-score="${name}"]`);
+        await expect(e).toHaveClass(new RegExp(`score-${state}`));
+        await expect(e.locator('.trace-eval-comment')).toHaveText(comment);
+      }
+    }
   });
 }
 
@@ -171,10 +182,10 @@ test('traces can be shown as of a tick, gaining rows as things happen', async ({
   await expect(traceItems(page)).toHaveCount(2);
   await traceItems(page).first().click();
   await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(1).getByTestId('eval-score')).toHaveCount(0);
+  await expect(panel(page).getByTestId('eval-score')).toHaveCount(0);
   await expect(detail(page).getByRole('region', { name: 'Output' })).toHaveCount(0);
   await showRun(page, { ...twoToSock, tick: 6 });
-  await expect(rows(page).nth(1).getByTestId('eval-score')).toHaveText('eval 1');
+  await expect(panel(page).getByTestId('eval-score').locator('.trace-eval-name')).toHaveText(['Quality', 'Right-sized', 'Latency target']);
   await expect(traceItems(page).first()).toContainText('answered');
 });
 
@@ -243,9 +254,10 @@ test('trace copy follows the Langfuse palette rules', async ({ page }) => {
   const shouting = await panel(page).evaluate(p =>
     [...p.querySelectorAll('*')].filter(e => getComputedStyle(e).textTransform === 'uppercase').length);
   expect(shouting).toBe(0);
-  for (const id of ['duration', 'cost', 'eval-score']) {
+  for (const id of ['duration', 'cost']) {
     await expect(rows(page).nth(1).getByTestId(id)).toHaveCSS('font-family', /IBM Plex Mono/);
   }
+  for (const v of await panel(page).locator('.trace-eval-value').all()) await expect(v).toHaveCSS('font-family', /IBM Plex Mono/);
   await expect(rows(page).nth(1).locator('.type-icon')).toHaveCSS('color', 'rgb(181, 44, 161)');
   await expect(rows(page).nth(0).locator('.type-icon')).toHaveCSS('color', 'rgb(0, 147, 75)');
 });

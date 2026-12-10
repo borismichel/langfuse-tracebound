@@ -1,4 +1,4 @@
-// A level's best stars as three glyphs, for the level select and the campaign sidebar.
+// A level's best stars as three glyphs, for the level select, on the title screen and in a level's menu.
 import type { Stars } from './progress.ts';
 
 export function BestStars({ stars }: { stars: Stars }) {
