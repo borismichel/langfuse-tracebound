@@ -218,6 +218,8 @@ Latency is the latest of: the tick each blocked request entered the Block, and t
 
 A white-card architect's model on warm paper (`#F6F6F3`). Links are a thick black line on the tile. A junction's active branch is solid, its inactive branch dotted, its pivot chartreuse (`#FBFF81`). Models are white plinths with a cap in the model's colour, taller for bigger models. The Mask is a closed tunnel with a pink lintel; the Block is a black grate with red bars; walls are grey blocks; users are small desks; locked pieces have a black tile border. A request is a small cube in its model's colour with the logo on top, carrying its safety marker.
 
+A won run celebrates as the win card drops in: a chartreuse flash and two rings behind the card, then confetti thrown up from it in the board's palette (chartreuse, the three model colours, Mask pink, star gold) falling over the board, and a chartreuse toast `Level solved. Every request resolved.` The celebration is pure CSS, never takes a click, and is left out under `prefers-reduced-motion`, where the toast and card just appear without motion.
+
 During planning, a model with an outage shows a yellow chip `<Model> down t<from>–t<to>`. During the outage its cap turns grey and the chip reads `<Model> down until t<to>`.
 
 ---
