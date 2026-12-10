@@ -6,6 +6,7 @@ import { MODELS } from '../sim/models.ts';
 import { DIRS, DX, DY, opp, SIDE_DIR, SIDES, tileKey, type Dir } from '../sim/geometry.ts';
 import type { ShippedLevel } from '../shell/levels.ts';
 import { projection, type Camera, type Point, type Projection } from './camera.ts';
+import { routeColours, segment, type RouteColours } from './routes.ts';
 
 export { tileKey, type Dir } from '../sim/geometry.ts';
 
@@ -192,15 +193,16 @@ export function pen(pr: Projection) {
     const k = size / 24, o = P(x - size / 2, y - size / 2, z + TZ), ex = P(1, 0), ey = P(0, 1), z0 = P(0, 0);
     return `<g opacity="${opacity}" transform="matrix(${(ex[0] - z0[0]) * k} ${(ex[1] - z0[1]) * k} ${(ey[0] - z0[0]) * k} ${(ey[1] - z0[1]) * k} ${o[0]} ${o[1]})">${svg}</g>`;
   };
-  const sideP = (x: number, y: number, d: Dir) => P(x + .5 + (SIDE[d]![0] - .5) * (1 - 2 * IN), y + .5 + (SIDE[d]![1] - .5) * (1 - 2 * IN), TZ);
+  /** Where a line leaves side d: short of the edge by `inset`, or on it (0) where it meets the neighbour's line. */
+  const sideP = (x: number, y: number, d: Dir, inset = IN) => P(x + .5 + (SIDE[d]![0] - .5) * (1 - 2 * inset), y + .5 + (SIDE[d]![1] - .5) * (1 - 2 * inset), TZ);
   const mid = (x: number, y: number) => P(x + .5, y + .5, TZ);
-  const path = (x: number, y: number, a: Dir, b: Dir) => {
-    const A = sideP(x, y, a), B = sideP(x, y, b), M = mid(x, y);
+  const path = (x: number, y: number, a: Dir, b: Dir, ia = IN, ib = IN) => {
+    const A = sideP(x, y, a, ia), B = sideP(x, y, b, ib), M = mid(x, y);
     return a % 2 !== b % 2 ? `M${pts([A])} Q${pts([M])} ${pts([B])}` : `M${pts([A])} L${pts([B])}`;
   };
-  const stub = (x: number, y: number, d: Dir, to: Point = mid(x, y)) => linkPath(`M${pts([sideP(x, y, d)])} L${pts([to])}`);
-  const linkPath = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>`;
-  const dotted = (d: string) => `<path d="${d}" fill="none" stroke="#B4B4AE" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/>`;
+  const stub = (x: number, y: number, d: Dir, to: Point = mid(x, y), colour = INK, inset = IN, attrs = '') => linkPath(`M${pts([sideP(x, y, d, inset)])} L${pts([to])}`, colour, attrs);
+  const linkPath = (d: string, colour = INK, attrs = '') => `<path${attrs} d="${d}" fill="none" stroke="${colour}" stroke-width="7" stroke-linejoin="round"/>`;
+  const dotted = (d: string, colour = '#B4B4AE', attrs = '') => `<path${attrs} d="${d}" fill="none" stroke="${colour}" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round"/>`;
   /** A small white chip in Langfuse's badge style, floating above a point. */
   const chip = (pt: Point, text: string, logo?: ModelId, lift = 12) => {
     const w = text.length * 6.3 + 14 + (logo ? 15 : 0), x0 = pt[0] - w / 2, y0 = pt[1] - lift - 20;
@@ -214,36 +216,73 @@ export function pen(pr: Projection) {
 type Pen = ReturnType<typeof pen>;
 type Item = { depth: number; svg: string };
 
-/** The printed top of a filled tile: its link, junction or destination stub. */
-function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
+/** The Mask's tunnel axis: N–S when only N or S neighbours point in, E–W otherwise. */
+function maskAxis(s: Scene, x: number, y: number): [Dir, Dir] {
+  const st = stubs(s, x, y);
+  return st.some(d => d % 2 === 0) && !st.some(d => d % 2 === 1) ? [0, 2] : [1, 3];
+}
+
+/** Whether the cell at (x, y) draws a line out to its side d. */
+function opens(s: Scene, x: number, y: number, d: Dir): boolean {
+  const c = s.cells.get(tileKey(x, y));
+  switch (c?.kind) {
+    case 'link': case 'junction': case 'user': return ends(c).includes(d);
+    case 'mask': return maskAxis(s, x, y).includes(d);
+    case 'block': case 'model': case 'virtual': return stubs(s, x, y).includes(d);
+    default: return false;
+  }
+}
+
+/** How far short of side d a line on (x, y) stops: on the edge where it meets the neighbour's line, else just short. */
+function inset(s: Scene, x: number, y: number, d: Dir): number {
+  return opens(s, x, y, d) && opens(s, x + DX[d]!, y + DY[d]!, opp(d)) ? 0 : IN;
+}
+
+const NEUTRAL = 'none';
+/** The model a line leads to, or 'none'. */
+const routeOf = (rc: RouteColours, key: string, seg: string): ModelId | typeof NEUTRAL => rc.get(key)?.get(seg) ?? NEUTRAL;
+const ink = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? INK : MODEL_COLOUR[m];
+const dots = (m: ModelId | typeof NEUTRAL) => m === NEUTRAL ? '#B4B4AE' : MODEL_COLOUR[m];
+const line = (seg: string, m: string) => ` data-line="${seg}" data-route="${m}"`;
+
+/** The printed top of a filled tile: its link, junction or destination stub, each line in its route's colour. */
+function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell, rc: RouteColours): string {
   const tile = g.prism(x + IN, x + 1 - IN, y + IN, y + 1 - IN, 0, TZ, { t: '#FFFFFF', l: '#C8C8C2', r: '#DEDED9' },
     c.kind !== 'wall' && 'locked' in c && c.locked ? 'stroke="#18181B" stroke-width="2.2" stroke-linejoin="round"' : TILE);
+  const key = tileKey(x, y), at = (d: Dir) => inset(s, x, y, d);
+  const through = (a: Dir, b: Dir, solid = true) => {
+    const seg = segment(a, b), m = routeOf(rc, key, seg), d = g.path(x, y, a, b, at(a), at(b));
+    return solid ? g.linkPath(d, ink(m), line(seg, m)) : g.dotted(d, dots(m), line(seg, m));
+  };
   let o = tile;
   switch (c.kind) {
-    case 'link': o += g.linkPath(g.path(x, y, c.sides[0], c.sides[1])); break;
+    case 'link': o += through(c.sides[0], c.sides[1]); break;
     case 'junction': {
       // During a run the pivot swings to the branch it now points at: the lever turns, the solid branch follows halfway.
-      const mo = s.motion.get(tileKey(x, y)), branch = mo?.branch ?? c.branch, a = mo?.swing ?? 1, e = 1 - Math.pow(1 - a, 3);
+      const mo = s.motion.get(key), branch = mo?.branch ?? c.branch, a = mo?.swing ?? 1, e = 1 - Math.pow(1 - a, 3);
       const on = c.branches[branch], off = c.branches[1 - branch]!;
       const solid = a < .5 ? off : on, faint = solid === on ? off : on;
-      o += g.dotted(g.path(x, y, c.stem, faint)) + g.linkPath(g.path(x, y, c.stem, solid));
+      o += through(c.stem, faint, false) + through(c.stem, solid);
       const M = g.mid(x, y), T1 = g.sideP(x, y, on), T0 = g.sideP(x, y, off), over = 1 + .25 * Math.sin(a * Math.PI);
       const tx = M[0] + (T0[0] + (T1[0] - T0[0]) * e - M[0]) * .55 * over, ty = M[1] + (T0[1] + (T1[1] - T0[1]) * e - M[1]) * .55 * over;
       o += `<circle cx="${f1(M[0])}" cy="${f1(M[1])}" r="${f1(7.5 + 3 * Math.sin(a * Math.PI))}" fill="#FBFF81" stroke="${INK}" stroke-width="1.6"/>`
         + `<line x1="${f1(M[0])}" y1="${f1(M[1])}" x2="${f1(tx)}" y2="${f1(ty)}" stroke="#FBFF81" stroke-width="2.2" stroke-linecap="round"/>`
-        + `<circle data-pivot="${tileKey(x, y)}" cx="${f1(M[0])}" cy="${f1(M[1])}" r="14" fill="transparent"/>`;
+        + `<circle data-pivot="${key}" cx="${f1(M[0])}" cy="${f1(M[1])}" r="14" fill="transparent"/>`;
       break;
     }
-    case 'user': o += g.stub(x, y, c.facing); break;
-    case 'mask': {
-      const axis: Dir[] = stubs(s, x, y).some(d => d % 2 === 0) && !stubs(s, x, y).some(d => d % 2 === 1) ? [0, 2] : [1, 3];
-      o += g.linkPath(g.path(x, y, axis[0]!, axis[1]!));
+    case 'user': {
+      const seg = segment(c.facing), m = routeOf(rc, key, seg);
+      o += g.stub(x, y, c.facing, g.mid(x, y), ink(m), at(c.facing), line(seg, m));
       break;
     }
+    case 'mask': { const [p, q] = maskAxis(s, x, y); o += through(p, q); break; }
     case 'block': {
       const q = (u: number, v: number) => g.P(x + u, y + v, TZ);
-      for (const d of stubs(s, x, y)) o += g.stub(x, y, d, g.P(x + .5 + (SIDE[d]![0] - .5) * .68, y + .5 + (SIDE[d]![1] - .5) * .68, TZ));
-      const glow = s.motion.get(tileKey(x, y))?.glow ?? 0;
+      for (const d of stubs(s, x, y)) {
+        const seg = segment(d, opp(d)), m = routeOf(rc, key, seg);
+        o += g.stub(x, y, d, g.P(x + .5 + (SIDE[d]![0] - .5) * .68, y + .5 + (SIDE[d]![1] - .5) * .68, TZ), ink(m), at(d), line(seg, m));
+      }
+      const glow = s.motion.get(key)?.glow ?? 0;
       o += `<polygon points="${pts([q(.16, .16), q(.84, .16), q(.84, .84), q(.16, .84)])}" fill="${mix(INK, '#7F1D1D', glow)}"/>`;
       for (let i = 0; i < 5; i++) {
         const t = .22 + .56 * (i + .5) / 5, a = q(t, .22), b = q(t, .78);
@@ -251,10 +290,27 @@ function tileTop(g: Pen, s: Scene, x: number, y: number, c: SceneCell): string {
       }
       break;
     }
-    case 'model': case 'virtual': for (const d of stubs(s, x, y)) o += g.stub(x, y, d); break;
+    case 'model': case 'virtual':
+      for (const d of stubs(s, x, y)) { const seg = segment(d), m = routeOf(rc, key, seg); o += g.stub(x, y, d, g.mid(x, y), ink(m), at(d), line(seg, m)); }
+      break;
     case 'wall': break;
   }
   return o;
+}
+
+/** A tile's route attributes: the model its line (a junction's solid branch) leads to, and a junction's other branch. */
+function routeAttrs(s: Scene, x: number, y: number, c: SceneCell, rc: RouteColours): string {
+  const key = tileKey(x, y);
+  switch (c.kind) {
+    case 'link': return ` data-route="${routeOf(rc, key, segment(...c.sides))}"`;
+    case 'user': return ` data-route="${routeOf(rc, key, segment(c.facing))}"`;
+    case 'mask': return ` data-route="${routeOf(rc, key, segment(...maskAxis(s, x, y)))}"`;
+    case 'junction': {
+      const b = s.motion.get(key)?.branch ?? c.branch;
+      return ` data-route="${routeOf(rc, key, segment(c.stem, c.branches[b]))}" data-route-off="${routeOf(rc, key, segment(c.stem, c.branches[1 - b]!))}"`;
+    }
+    default: return '';
+  }
 }
 
 /** Whatever stands up off a tile, and its label chip. */
@@ -289,7 +345,7 @@ function raised(g: Pen, s: Scene, x: number, y: number, c: SceneCell, inside: st
     }
     case 'mask': {
       // A closed tunnel along its link: far wall, whatever is inside, near wall, then the pink lintel.
-      const alongX = !(stubs(s, x, y).some(d => d % 2 === 0) && !stubs(s, x, y).some(d => d % 2 === 1));
+      const alongX = maskAxis(s, x, y)[0] === 1;
       const wallsAt = alongX ? [[x + .5, y + .12], [x + .5, y + .88]] : [[x + .12, y + .5], [x + .88, y + .5]];
       const ws = wallsAt.sort((a, b) => g.P(a[0]!, a[1]!)[1] - g.P(b[0]!, b[1]!)[1]);
       const wall = (q: number[]) => alongX ? g.box(q[0]!, q[1]!, .76, .08, 0, 26, PAPER) : g.box(q[0]!, q[1]!, .08, .76, 0, 26, PAPER);
@@ -326,6 +382,9 @@ function request(g: Pen, r: RequestSprite): { svg: string; label: string } {
 /** The whole board as SVG markup, far to near, labels on top. */
 export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): string {
   const pr = projection(cam, s.w, s.h), g = pen(pr);
+  const branches = new Map<string, 0 | 1>();
+  for (const [key, mo] of s.motion) if (mo.branch !== undefined) branches.set(key, mo.branch);
+  const rc = routeColours(s.cells, branches);
   let flatSvg = g.prism(-.25, s.w + .25, -.25, s.h + .25, -14, 0, { t: '#E5E5E1', l: '#C8C8C2', r: '#D6D6CF' });
   const items: Item[] = [];
   let labels = '';
@@ -342,7 +401,7 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
     const extra = (c.kind === 'model' ? ` data-model="${c.model}"${s.down.has(c.model) ? ' data-down="true"' : ''}` : '') + ('locked' in c && c.locked ? ` data-locked="${c.locked}"` : '')
       + (c.kind === 'link' ? ` data-sides="${[...c.sides].sort().map(d => SIDES[d]).join('')}"` : '')
       + (c.kind === 'junction' ? ` data-stem="${SIDES[c.stem]}" data-branch="${SIDES[c.branches[c.branch]]}"` : '');
-    flatSvg += `<g data-tile="${key}" data-kind="${c.kind}"${extra}>${c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)}</g>`;
+    flatSvg += `<g data-tile="${key}" data-kind="${c.kind}"${extra}${routeAttrs(s, x, y, c, rc)}>${c.kind === 'wall' ? '' : tileTop(g, s, x, y, c, rc)}</g>`;
     // Requests inside the Mask's tunnel are drawn between its walls, so the tunnel hides them.
     const inside = c.kind === 'mask' ? reqs.filter(q => q.key === key) : [];
     for (const q of inside) q.key = '';
@@ -352,7 +411,7 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
   }
   if (s.preview) {
     const p = s.preview;
-    flatSvg += `<g opacity=".45" pointer-events="none" data-preview="${tileKey(p.x, p.y)}">${tileTop(g, s, p.x, p.y, pieceCell(p, null))}</g>`;
+    flatSvg += `<g opacity=".45" pointer-events="none" data-preview="${tileKey(p.x, p.y)}">${tileTop(g, s, p.x, p.y, pieceCell(p, null), new Map())}</g>`;
   }
   for (const m of s.marks) {
     const ring: Point[] = [];
@@ -364,12 +423,12 @@ export function drawScene(s: Scene, cam: Camera, overlay?: (g: Pen) => string): 
     labels += q.label;
   }
   items.sort((a, b) => a.depth - b.depth);
-  const lit = s.spotlight ? spotlight(g, s, s.spotlight, reqs) : '';
+  const lit = s.spotlight ? spotlight(g, s, s.spotlight, reqs, rc) : '';
   return flatSvg + items.map(i => i.svg).join('') + labels + lit + (overlay ? overlay(g) : '');
 }
 
 /** The failure ring, and once dimming, the paper overlay with the lit route, tiles and requests on top. */
-function spotlight(g: Pen, s: Scene, sp: Spotlight, reqs: { r: RequestSprite; svg: string; label: string }[]): string {
+function spotlight(g: Pen, s: Scene, sp: Spotlight, reqs: { r: RequestSprite; svg: string; label: string }[], rc: RouteColours): string {
   const ring = (rad: number) => {
     const p: Point[] = [];
     for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; p.push(g.P(sp.ring.x + .5 + Math.cos(a) * rad, sp.ring.y + .5 + Math.sin(a) * rad, TZ)); }
@@ -393,7 +452,7 @@ function spotlight(g: Pen, s: Scene, sp: Spotlight, reqs: { r: RequestSprite; sv
       if (!c) continue;
       const [x, y] = key.split(',').map(Number) as [number, number];
       const up = raised(g, s, x, y, c, '');
-      o += (c.kind === 'wall' ? '' : tileTop(g, s, x, y, c)) + up.svg + up.label;
+      o += (c.kind === 'wall' ? '' : tileTop(g, s, x, y, c, rc)) + up.svg + up.label;
     }
     for (const q of reqs) if (sp.requests.includes(q.r.n)) o += q.svg + q.label;
   }

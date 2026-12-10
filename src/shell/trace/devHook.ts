@@ -3,6 +3,7 @@
 //   tracebound.showRun({ build, tick })          a build, traces as of a tick
 //   tracebound.showRun({ level, build })         any level (its user names are shown)
 //   tracebound.pulse(1)                          pin trace #2 and pulse its Error row
+//   tracebound.plan(build)                       put a build on the board, still planning
 //   tracebound.run(build)                        put a build on the board and press Run
 // It runs the sim to the end, then shows `tracesAt(finished run, tick)`.
 //
@@ -29,6 +30,8 @@ export interface DevHook {
   showRun(opts?: ShowRunOptions): void;
   /** `traceView.pulse`: pin a trace and pulse a row (by default its first Error row). */
   pulse(trace: number, row?: RowRef): void;
+  /** Puts `build` on the open level's board, as one undoable edit, and stays in planning. */
+  plan(build: Build): void;
   /** Puts `build` on the open level's board, as one undoable edit, and starts a run of it. */
   run(build: Build): void;
 }
@@ -52,6 +55,7 @@ export function installDevHook(open: ShippedLevel): () => void {
       traceView.show(tracesAt(s, tick), names);
     },
     pulse: (trace, row) => traceView.pulse(trace, row),
+    plan: build => building.commit(build),
     run(build) {
       building.commit(build);
       running.start(build);
