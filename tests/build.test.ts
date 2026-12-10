@@ -1,9 +1,9 @@
 // Rule tests for building in planning: what the piece list lets the player place, how a dropped
-// piece turns to fit, rotation, the starting branch, removal and refusals. Every edit returns the
-// sim's own Build, so a run takes the player's board unchanged.
+// piece turns to fit, rotation, moving, the starting branch, removal and refusals. Every edit returns
+// the sim's own Build, so a run takes the player's board unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flipBranch, piecesLeft, placePiece, removePiece, rotatePiece, type Edit } from '../src/sim/build.ts';
+import { clickPiece, flipBranch, movePiece, piecesLeft, placePiece, removePiece, rotatePiece, type Edit } from '../src/sim/build.ts';
 import { run, validateBuild } from '../src/sim/sim.ts';
 import type { Build, Level, Piece } from '../src/sim/level.gen.ts';
 
@@ -72,7 +72,7 @@ test('drops on taken, level-placed and locked tiles are refused, each with its r
   assert.deepEqual(refusal(1, 0), { kind: 'taken', message: 'That tile is taken. Right-click its piece to free it.' });
   assert.equal(refusal(2, 2)?.kind, 'level');
   assert.equal(refusal(0, 0)?.kind, 'level');
-  assert.deepEqual(refusal(3, 1), { kind: 'locked', message: 'Locked by the level. You can only set its starting branch.' });
+  assert.deepEqual(refusal(3, 1), { kind: 'locked', message: 'Locked by the level. Click it to set its starting branch.' });
   assert.equal(refusal(1, 2)?.kind, 'fixed');
 });
 
@@ -121,8 +121,8 @@ test('rotating or removing a locked piece is refused; other level tiles and empt
     ],
   });
   const msg = (e: Edit | null) => (e?.kind === 'refused' ? e.refusal.message : e);
-  assert.equal(msg(rotatePiece(level, empty, 2, 1)), 'Locked by the level. You can only set its starting branch.');
-  assert.equal(msg(removePiece(level, empty, 2, 1)), 'Locked by the level. You can only set its starting branch.');
+  assert.equal(msg(rotatePiece(level, empty, 2, 1)), 'Locked by the level. Click it to set its starting branch.');
+  assert.equal(msg(removePiece(level, empty, 2, 1)), 'Locked by the level. Click it to set its starting branch.');
   assert.equal(msg(rotatePiece(level, empty, 1, 2)), "Locked by the level. It can't be changed.");
   assert.equal(msg(removePiece(level, empty, 1, 2)), "Locked by the level. It can't be changed.");
   assert.equal(rotatePiece(level, empty, 0, 0), null);
@@ -174,6 +174,74 @@ test('a 🔒 junction takes a starting branch; a 🔒🔒 one refuses', () => {
   const fixed = fork({ locked: [{ lock: 'full', piece: j }] });
   const e = flipBranch(fixed, empty, 1, 1);
   assert.deepEqual(e?.kind === 'refused' && e.refusal.kind, 'fixed');
+});
+
+test("a click anywhere on a 🔒 junction sets its starting branch; on the player's pieces it turns them", () => {
+  const j: Piece = { kind: 'junction', x: 1, y: 1, stem: 'W', branches: ['N', 'S'], branch: 0 };
+  const level = fork({ locked: [{ lock: 'branch', piece: j }], grid: { w: 4, h: 3 } });
+  const once = clickPiece(level, empty, 1, 1);
+  if (once?.kind !== 'flipped') assert.fail(`not flipped: ${JSON.stringify(once)}`);
+  assert.equal(answeredBy(level, once.build), 'sock');
+  const twice = clickPiece(level, once.build, 1, 1);
+  if (twice?.kind !== 'flipped') assert.fail('not flipped');
+  assert.equal(answeredBy(level, twice.build), 'tuna');
+
+  const fixed = fork({ locked: [{ lock: 'full', piece: j }] });
+  const e = clickPiece(fixed, empty, 1, 1);
+  assert.deepEqual(e?.kind === 'refused' && e.refusal, { kind: 'fixed', message: "Locked by the level. It can't be changed." });
+
+  const b = ok(placePiece(level, empty, 'straight', 3, 1));
+  assert.equal(clickPiece(level, b, 3, 1)?.kind, 'rotated');
+  assert.equal(clickPiece(level, b, 0, 1), null);
+  assert.equal(clickPiece(level, b, 3, 0), null);
+});
+
+test('dragging a placed piece to an empty tile moves it there, keeping its orientation and starting branch', () => {
+  const level = corridor({ grid: { w: 6, h: 4 } });
+  let b = ok(placePiece(level, empty, 'curve', 2, 2));
+  b = ok(placePiece(level, b, 'junction', 3, 2));
+  const curve = at(b, 2, 2)!, junction = at(b, 3, 2)!;
+  const flipped = flipBranch(level, b, 3, 2);
+  if (flipped?.kind !== 'flipped') assert.fail('not flipped');
+  b = flipped.build;
+
+  const e = movePiece(level, b, { x: 2, y: 2 }, { x: 4, y: 3 });
+  if (e?.kind !== 'moved') assert.fail(`not moved: ${JSON.stringify(e)}`);
+  assert.equal(at(e.build, 2, 2), undefined);
+  assert.deepEqual(at(e.build, 4, 3), { ...curve, x: 4, y: 3 });
+  assert.deepEqual(piecesLeft(level, e.build), piecesLeft(level, b));
+  assert.deepEqual(validateBuild(level, e.build), []);
+
+  const j = movePiece(level, b, { x: 3, y: 2 }, { x: 1, y: 3 });
+  if (j?.kind !== 'moved') assert.fail('junction not moved');
+  assert.deepEqual(at(j.build, 1, 3), { ...junction, x: 1, y: 3, branch: 1 });
+});
+
+test('a move onto a taken or level-placed tile is refused; moving a locked piece is refused; nothing to move is ignored', () => {
+  const level = corridor({
+    grid: { w: 6, h: 4 },
+    walls: [{ x: 5, y: 3 }],
+    locked: [
+      { lock: 'branch', piece: { kind: 'junction', x: 3, y: 1, stem: 'W', branches: ['N', 'S'], branch: 0 } },
+      { lock: 'full', piece: { kind: 'link', x: 1, y: 2, sides: 'EW' } },
+    ],
+  });
+  let b = ok(placePiece(level, empty, 'straight', 1, 0));
+  b = ok(placePiece(level, b, 'straight', 2, 3));
+  const kind = (e: Edit | null) => (e?.kind === 'refused' ? e.refusal.kind : e?.kind ?? null);
+  const from = { x: 1, y: 0 };
+  assert.equal(kind(movePiece(level, b, from, { x: 2, y: 3 })), 'taken');
+  assert.equal(kind(movePiece(level, b, from, { x: 5, y: 3 })), 'level');
+  assert.equal(kind(movePiece(level, b, from, { x: 4, y: 0 })), 'level');
+  assert.equal(kind(movePiece(level, b, from, { x: 3, y: 1 })), 'locked');
+  assert.equal(kind(movePiece(level, b, from, { x: 9, y: 9 })), 'offBoard');
+  // Moving a locked piece is refused wherever it goes.
+  assert.equal(kind(movePiece(level, b, { x: 3, y: 1 }, { x: 4, y: 3 })), 'locked');
+  assert.equal(kind(movePiece(level, b, { x: 1, y: 2 }, { x: 4, y: 3 })), 'fixed');
+  // A user, a model or an empty tile has nothing to move; letting go where it started changes nothing.
+  assert.equal(movePiece(level, b, { x: 0, y: 0 }, { x: 4, y: 3 }), null);
+  assert.equal(movePiece(level, b, { x: 3, y: 3 }, { x: 4, y: 3 }), null);
+  assert.equal(movePiece(level, b, from, from), null);
 });
 
 test("the player's build is the sim's Build: legal, and a run wins on it", () => {

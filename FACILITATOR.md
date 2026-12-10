@@ -32,7 +32,7 @@ The level content below (reference solutions, common mistakes, stars) comes from
 
 Open the file, show the title screen and the level select, and play level 1 live.
 
-1. Read the briefing deck aloud: the board is your gateway, building (drag from Pieces, click to turn, right-click to take back), and plan, then run.
+1. Read the briefing deck aloud: the board is your gateway, building (click an empty tile or drag from Pieces, click to turn, drag to move, right-click to take back), and plan, then run.
 2. Point at the two requests. Each one shows, in its model's colour and logo, the model it needs. "We're not judging which model a request needs. The game tells you. Your job is to get it there."
 3. Build the two routes, press Run, and open a trace. "Every request becomes a trace. That part is exactly what the real gateway does."
 4. Say the one framing line: *everything between the users and the models is the gateway: every link, junction and guardrail. There is no gateway tile.*

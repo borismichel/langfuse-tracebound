@@ -50,7 +50,8 @@ const ILLUSTRATIONS: Record<IllustrationId, Board | Drawing> = {
     pieces: [link(1, 0, 'EW'), link(2, 0, 'EW'), link(3, 0, 'SW')],
     preview: link(3, 1, 'NE'),
     marks: [{ x: 3, y: 0, colour: '#9BA10F' }, { x: 1, y: 0, colour: RED }],
-    notes: g => g.chip(g.P(3.5, 1.5, 5), 'drag from Pieces', undefined, 14) + g.chip(g.P(3.5, .5, 5), 'click to turn', undefined, 16)
+    notes: g => g.chip(g.P(3.5, 1.5, 5), 'click a tile, or drag from Pieces', undefined, 14)
+      + g.chip(g.P(3.5, .5, 5), 'click to turn, drag to move', undefined, 16)
       + g.chip(g.P(1.5, .5, 5), 'right-click to take back', undefined, 16),
   },
   run: {

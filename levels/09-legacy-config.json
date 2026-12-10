@@ -4,7 +4,7 @@
   "deck": [
     {
       "heading": "New: locked pieces",
-      "text": "Pieces with a black outline came with the level, and you can't move, turn or take them back. On a locked junction you may still be able to click the yellow pivot to set its starting branch.",
+      "text": "Pieces with a black outline came with the level, and you can't move, turn or take them back. A locked junction still lets you click it to set the branch it starts on.",
       "illustration": "locked"
     }
   ],
@@ -68,7 +68,7 @@
       }
     },
     {
-      "lock": "full",
+      "lock": "branch",
       "piece": {
         "kind": "junction",
         "x": 2,
@@ -195,7 +195,7 @@
       }
     },
     {
-      "lock": "full",
+      "lock": "branch",
       "piece": {
         "kind": "junction",
         "x": 2,

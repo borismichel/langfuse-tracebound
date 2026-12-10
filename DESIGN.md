@@ -14,7 +14,7 @@ This document is the v1 rules reference. The reference sim in [src/sim](src/sim)
     └──────────┴─ failed: the board freezes on the failure, then "Back to planning" keeps the build
 ```
 
-- **Planning:** nothing moves. The player reads the incoming requests (each listed with its send tick, the model it needs and its safety marker), places pieces from the piece list, and sets each junction's starting branch.
+- **Planning:** nothing moves. The player reads the incoming requests (each listed with its send tick, the model it needs and its safety marker), places pieces, and sets each junction's starting branch. A click on an empty tile opens the piece bubbles, one per shape (a shape with none left is faded); picking one places it as a drag from the piece list does. A click turns a placed piece, or sets a 🔒 junction's starting branch; dragging a placed piece moves it to an empty tile, as one undo step; a right-click takes it back. A drag on the empty board or on another level-placed tile pans the camera.
 - **Run:** a deterministic playback of the board, tick by tick. The player can pause, change speed (0.5x, 1x, 2x; one tick is 540 ms at 1x) and move the camera, but can't change the board.
 - **End:** the run is won when every request is answered or blocked. It fails on the first failure, which names its failure category.
 
@@ -91,7 +91,7 @@ A rectangular grid of tiles, x to the right and y down from `0,0` at the top-lef
 | **Mask** | A guardrail. A request entering it from any side is held one extra tick and leaves by the opposite side. A PII request is masked, which clears its PII marker. Clean and malicious requests pass unchanged: masking doesn't make an attack safe. |
 | **Block** | A guardrail. Every request that enters it, from any side, ends there. A malicious request is blocked. Any other request is a false positive. |
 | **Wall** | Impassable. A request that runs into it hits a dead end. |
-| **Locked piece** | A link or junction the player can't move, rotate or remove. A junction locked `branch` still lets the player set its starting branch; one locked `full` is fixed for good. Links can only be locked `full`. Shown by a black tile border. |
+| **Locked piece** | A link or junction the player can't move, rotate or remove. A locked junction still lets the player set its starting branch with a click anywhere on its tile. Junctions can only be locked `branch` and links only `full`; the level check enforces both. Shown by a black tile border. |
 
 ### Placed by the player, from the piece allowance
 
@@ -216,7 +216,11 @@ Latency is the latest of: the tick each blocked request entered the Block, and t
 
 ## 11. What the board looks like
 
-A white-card architect's model on warm paper (`#F6F6F3`). Links are a thick black line on the tile. A junction's active branch is solid, its inactive branch dotted, its pivot chartreuse (`#FBFF81`). Models are white plinths with a cap in the model's colour, taller for bigger models. The Mask is a closed tunnel with a pink lintel; the Block is a black grate with red bars; walls are grey blocks; users are small desks; locked pieces have a black tile border. A request is a small cube in its model's colour with the logo on top, carrying its safety marker.
+A white-card architect's model on warm paper (`#F6F6F3`). Links are a thick line on the tile. Where two neighbouring tiles' lines open onto each other (links, junctions, desks, plinths, the Mask, the Block, locked pieces), each line runs to the tile edge, so a route reads as one continuous line; a line that meets nothing stops just short of the edge. A junction's active branch is solid, its inactive branch dotted, its pivot chartreuse (`#FBFF81`).
+
+**Route colour.** Each user's route is followed from the desk the way the sim moves a request: through links, straight through guardrails, and through each junction on its starting branch (during a run, its current branch). A route that reaches a model or Virtual model is drawn in that model's colour (the Virtual model's primary), desk stub to plinth stub: Slopus coral, Sock black, Tuna green. One that dead-ends, misaligns or runs back into a desk is drawn grey, as is any piece no route reaches, so an unfinished route never looks like Sock's black. A junction's inactive branch is followed too: its dotted line, and the pieces beyond it that no active route already colours, take the colour of the model it leads to, or stay neutral. Flipping a branch recolours at once. The rule lives in `src/board/routes.ts`. Models are white plinths with a cap in the model's colour, taller for bigger models. The Mask is a closed tunnel with a pink lintel; the Block is a black grate with red bars; walls are grey blocks; users are small desks; locked pieces have a black tile border. A request is a small cube in its model's colour with the logo on top, carrying its safety marker.
+
+A won run celebrates as the win card drops in: a chartreuse flash and two rings behind the card, then confetti thrown up from it in the board's palette (chartreuse, the three model colours, Mask pink, star gold) falling over the board, and a chartreuse toast `Level solved. Every request resolved.` The celebration is pure CSS, never takes a click, and is left out under `prefers-reduced-motion`, where the toast and card just appear without motion.
 
 During planning, a model with an outage shows a yellow chip `<Model> down t<from>–t<to>`. During the outage its cap turns grey and the chip reads `<Model> down until t<to>`.
 

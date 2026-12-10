@@ -20,6 +20,17 @@ export type BoardClick = {
   event: PointerEvent;
 };
 
+/**
+ * What takes over a left press on a tile instead of the camera pan, e.g. moving a placed piece.
+ * `move` runs while the pointer moves past the click threshold; `drop` when it is let go after
+ * moving. A press that never moves is still a click.
+ */
+export type Grab = {
+  move(clientX: number, clientY: number): void;
+  drop(clientX: number, clientY: number): void;
+  cancel(): void;
+};
+
 export interface Board {
   /** The player's pieces and the starting branches of 🔒 junctions, as the sim's Build. */
   setBuild(build: Build): void;
@@ -45,8 +56,15 @@ export interface Board {
   setShake(dx: number): void;
   /** The tile under a client point (the board's tile tops), or null. Works during HTML drags too. */
   tileAt(clientX: number, clientY: number): Tile | null;
+  /** The client point over a tile's top centre, e.g. to place HTML beside a tile. */
+  tilePoint(tile: Tile): { x: number; y: number };
   /** Called for every press that didn't move (a click), left or right. Returns unsubscribe. */
   onClick(fn: (click: BoardClick) => void): () => void;
+  /**
+   * Asked on every plain left press on a tile: return a Grab to take the drag over, or null to let
+   * the camera pan. Returns unsubscribe.
+   */
+  onGrab(fn: (tile: Tile) => Grab | null): () => void;
   /** Called every animation frame with performance.now(); the board redraws after. Returns unsubscribe. */
   onFrame(fn: (now: number) => void): () => void;
   readonly camera: {
@@ -141,18 +159,29 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     return null;
   };
 
-  // ── Pointer: drag pans, Shift/right-drag orbits, the compass orbits faster; a still press is a click ──
-  type Drag = { mode: 'pan' | 'orbit' | 'compass'; x: number; y: number; from: Camera; button: number; pivot: Tile | null; moved: boolean; id: number };
+  const tilePoint = ({ x, y }: Tile) => {
+    const pr = projection(cam, scene.w, scene.h), [vx, vy] = pr.P(x + .5, y + .5, 5);
+    const r = svg.getBoundingClientRect(), [x0, y0, w, h] = viewBox();
+    return { x: r.left + (vx - x0!) / w! * r.width, y: r.top + (vy - y0!) / h! * r.height };
+  };
+
+  // ── Pointer: drag pans (or a grab takes it), Shift/right-drag orbits, the compass orbits faster; a still press is a click ──
+  type Drag = { mode: 'pan' | 'orbit' | 'compass' | 'grab'; x: number; y: number; from: Camera; button: number; pivot: Tile | null; moved: boolean; id: number; grab: Grab | null };
   let drag: Drag | null = null;
-  const down = (mode: Drag['mode'], e: PointerEvent, pivot: Tile | null) => {
-    drag = { mode, x: e.clientX, y: e.clientY, from: { ...cam }, button: e.button, pivot, moved: false, id: e.pointerId };
+  const grabs = new Set<(t: Tile) => Grab | null>();
+  const down = (mode: Drag['mode'], e: PointerEvent, pivot: Tile | null, grab: Grab | null = null) => {
+    drag = { mode, x: e.clientX, y: e.clientY, from: { ...cam }, button: e.button, pivot, moved: false, id: e.pointerId, grab };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     e.preventDefault();
   };
   const onSvgDown = (e: PointerEvent) => {
     const p = (e.target as Element).closest?.('[data-pivot]')?.getAttribute('data-pivot');
     const pivot = p ? { x: Number(p.split(',')[0]), y: Number(p.split(',')[1]) } : null;
-    down(e.shiftKey || e.button === 2 ? 'orbit' : 'pan', e, pivot);
+    if (e.shiftKey || e.button === 2) { down('orbit', e, pivot); return; }
+    const t = e.button === 0 ? pivot ?? tileAt(e.clientX, e.clientY) : null;
+    let grab: Grab | null = null;
+    if (t) for (const fn of grabs) { grab = fn(t); if (grab) break; }
+    down(grab ? 'grab' : 'pan', e, pivot, grab);
   };
   const onCompassDown = (e: PointerEvent) => down('compass', e, null);
   const onMove = (e: PointerEvent) => {
@@ -160,14 +189,16 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, f = drag.from;
     if (Math.hypot(dx, dy) >= STILL_PX) drag.moved = true;
     if (!drag.moved) return;
-    if (drag.mode === 'pan') { const s = unitsPerPx(); setNow({ ...cam, cx: f.cx - dx * s, cy: f.cy - dy * s }); }
+    if (drag.grab) drag.grab.move(e.clientX, e.clientY);
+    else if (drag.mode === 'pan') { const s = unitsPerPx(); setNow({ ...cam, cx: f.cx - dx * s, cy: f.cy - dy * s }); }
     else if (drag.mode === 'orbit') setNow({ ...cam, yaw: f.yaw - dx * .4, pitch: f.pitch + dy * .35 });
     else setNow({ ...cam, yaw: f.yaw - dx * .9, pitch: f.pitch + dy * .5 });
   };
   const onUp = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
-    if (d.moved) return;
+    if (d.moved) { d.grab?.drop(e.clientX, e.clientY); return; }
+    d.grab?.cancel();
     if (d.mode === 'compass') { reset(); return; }
     const click: BoardClick = { tile: tileAt(e.clientX, e.clientY), pivot: d.pivot, button: d.button, event: e };
     for (const fn of clicks) fn(click);
@@ -179,7 +210,7 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
   for (const el of [svg, compass]) {
     el.addEventListener('pointermove', onMove as EventListener);
     el.addEventListener('pointerup', onUp as EventListener);
-    el.addEventListener('pointercancel', () => { drag = null; });
+    el.addEventListener('pointercancel', () => { drag?.grab?.cancel(); drag = null; });
   }
   svg.addEventListener('wheel', onWheel, { passive: false });
   svg.addEventListener('contextmenu', noMenu);
@@ -232,14 +263,16 @@ export function createBoard(host: HTMLElement, level: ShippedLevel): Board {
     setSpotlight(sp) { scene.spotlight = sp; dirty = true; },
     setShake(dx) { shake = dx; dirty = true; },
     tileAt,
+    tilePoint,
     onClick(fn) { clicks.add(fn); return () => clicks.delete(fn); },
+    onGrab(fn) { grabs.add(fn); return () => { grabs.delete(fn); }; },
     onFrame(fn) { frames.add(fn); return () => frames.delete(fn); },
     camera: { get: () => ({ ...cam }), flyTo, reset },
     destroy() {
       cancelAnimationFrame(raf);
       resize.disconnect();
       svg.remove(); nav.remove();
-      clicks.clear(); frames.clear(); overlays.clear();
+      clicks.clear(); frames.clear(); overlays.clear(); grabs.clear();
     },
   };
 }

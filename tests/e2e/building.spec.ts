@@ -27,6 +27,22 @@ async function drop(page: Page, shape: string, to: { x: number; y: number }) {
   await page.mouse.up();
 }
 const dropOn = async (page: Page, shape: string, x: number, y: number) => drop(page, shape, await centre(page, x, y));
+/** A point on a tile's top away from its centre (and a junction's pivot): its left corner, a little inside. */
+async function offPivot(page: Page, x: number, y: number) {
+  const handle = await page.waitForFunction(key => {
+    const r = document.querySelector(`[data-testid="board-slot"] svg [data-tile="${key}"][data-kind]`)?.getBoundingClientRect();
+    return r && r.width > 0 ? { x: r.x + r.width * .22, y: r.y + r.height / 2 } : null;
+  }, `${x},${y}`);
+  return (await handle.jsonValue())!;
+}
+const xy = (p: { x: number; y: number }) => [p.x, p.y] as const;
+/** Press at one page point and let go at another. */
+async function dragBetween(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
 const clickTile = async (page: Page, x: number, y: number, button: 'left' | 'right' = 'left') => {
   const c = await centre(page, x, y);
   await page.mouse.click(c.x, c.y, { button });
@@ -119,30 +135,111 @@ test('Reset clears the board as one undoable step', async ({ page }) => {
   await expect(tile(page, 2, 1)).toHaveAttribute('data-kind', 'link');
 });
 
-test("a 🔒 junction refuses rotation but takes a starting branch; Reset puts it back", async ({ page }) => {
+test('a 🔒 junction refuses removal and moving, but a click anywhere on it sets its starting branch; Reset puts it back', async ({ page }) => {
   await page.getByRole('complementary', { name: 'Campaign' }).getByRole('button', { name: /Legacy Config/ }).click();
-  const locked = board(page).locator('[data-kind="junction"][data-locked="branch"]');
-  await expect(locked).toHaveCount(1);
+  // Every locked junction takes a starting branch; use the one on Hana's own line.
+  await expect(board(page).locator('[data-kind="junction"][data-locked="branch"]')).toHaveCount(3);
+  const locked = board(page).locator('[data-kind="junction"][data-locked="branch"][data-tile="2,3"]');
   const key = (await locked.getAttribute('data-tile'))!;
   const [x, y] = key.split(',').map(Number) as [number, number];
   const before = await locked.getAttribute('data-branch');
 
   await clickTile(page, x, y, 'right');
-  await expect(toast(page)).toHaveText('Locked by the level. You can only set its starting branch.');
+  await expect(toast(page)).toHaveText('Locked by the level. Click it to set its starting branch.');
   await expect(board(page).locator(`[data-mark="${key}"]`)).toHaveCount(1);
-  // Let the shake and the red ring settle before aiming at the pivot.
+  await expect(locked).toHaveAttribute('data-branch', before!);
+  // Let the shake and the red ring settle before aiming at the tile again.
   await expect(board(page).locator('[data-mark]')).toHaveCount(0);
 
-  const pivot = await (await page.waitForFunction(k => {
-    const r = document.querySelector(`[data-pivot="${k}"]`)?.getBoundingClientRect();
-    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
-  }, key)).jsonValue();
-  await page.mouse.click(pivot!.x, pivot!.y);
+  // A click off the pivot, near the tile's left corner, flips the starting branch.
+  await page.mouse.click(...xy(await offPivot(page, x, y)));
   await expect(locked).not.toHaveAttribute('data-branch', before!);
   await page.keyboard.press('ControlOrMeta+z');
   await expect(locked).toHaveAttribute('data-branch', before!);
   await page.keyboard.press('Shift+ControlOrMeta+z');
   await expect(locked).not.toHaveAttribute('data-branch', before!);
+
+  // The pivot still flips it too.
+  const pivot = await (await page.waitForFunction(k => {
+    const r = document.querySelector(`[data-pivot="${k}"]`)?.getBoundingClientRect();
+    return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  }, key)).jsonValue();
+  await page.mouse.click(pivot!.x, pivot!.y);
+  await expect(locked).toHaveAttribute('data-branch', before!);
+  await page.mouse.click(pivot!.x, pivot!.y);
+  await expect(locked).not.toHaveAttribute('data-branch', before!);
+
+  // Dragging it is refused, and it stays put.
+  await dragBetween(page, await offPivot(page, x, y), await centre(page, x - 1, y));
+  await expect(toast(page)).toHaveText('Locked by the level. Click it to set its starting branch.');
+  await expect(locked).toHaveAttribute('data-tile', key);
+  await expect(locked).not.toHaveAttribute('data-branch', before!);
+
   await pieces(page).getByRole('button', { name: 'Reset' }).click();
   await expect(locked).toHaveAttribute('data-branch', before!);
+});
+
+test('clicking an empty tile offers a bubble per shape; picking one places it as a drop would', async ({ page }) => {
+  const bubbles = page.getByRole('group', { name: 'Place a piece' });
+  await expect(bubbles).toHaveCount(0);
+  await clickTile(page, 1, 1);
+  await expect(bubbles).toBeVisible();
+  await expect(bubbles.getByRole('button')).toHaveCount(3);
+  // Level 1 allows no junctions: its bubble is faded and only explains itself.
+  const junction = bubbles.getByRole('button', { name: /^junction/ });
+  await expect(junction).toHaveAttribute('data-empty', 'true');
+  await junction.click();
+  await expect(toast(page)).toHaveText('No junctions left. Right-click a placed one to free it.');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+
+  await bubbles.getByRole('button', { name: /^straight/ }).click();
+  await expect(bubbles).toHaveCount(0);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', 'EW');
+  await expect(row(page, 'straight')).toContainText('×12');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+
+  // Escape closes them, and so does a click elsewhere.
+  await clickTile(page, 2, 2);
+  await expect(bubbles).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(bubbles).toHaveCount(0);
+  await clickTile(page, 2, 2);
+  await expect(bubbles).toBeVisible();
+  await pieces(page).getByRole('heading', { name: 'Pieces' }).click();
+  await expect(bubbles).toHaveCount(0);
+
+  // A level-placed tile offers nothing.
+  await clickTile(page, 8, 4);
+  await expect(bubbles).toHaveCount(0);
+});
+
+test('dragging a placed piece moves it to an empty tile as one undo step; dragging the empty board still pans', async ({ page }) => {
+  await dropOn(page, 'curve', 1, 1);
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'link');
+  const sides = (await tile(page, 1, 1).getAttribute('data-sides'))!;
+  await dragBetween(page, await centre(page, 1, 1), await centre(page, 3, 2));
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-kind', 'empty');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-kind', 'link');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-sides', sides);
+  await expect(row(page, 'curve')).toContainText('×4');
+
+  // Onto a taken tile it is refused and stays.
+  await dropOn(page, 'straight', 4, 2);
+  await dragBetween(page, await centre(page, 3, 2), await centre(page, 4, 2));
+  await expect(toast(page)).toHaveText('That tile is taken. Right-click its piece to free it.');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-sides', sides);
+
+  // Undo takes back the straight, then the move.
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tile(page, 3, 2)).toHaveAttribute('data-kind', 'empty');
+  await expect(tile(page, 1, 1)).toHaveAttribute('data-sides', sides);
+
+  const svg = page.getByTestId('board-slot').locator('svg.board-svg');
+  const view = (await svg.getAttribute('viewBox'))!;
+  await dragBetween(page, await centre(page, 5, 3), await centre(page, 6, 4));
+  await expect(svg).not.toHaveAttribute('viewBox', view);
+  await expect(page.getByRole('group', { name: 'Place a piece' })).toHaveCount(0);
 });
