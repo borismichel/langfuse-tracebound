@@ -173,7 +173,7 @@ export function rotatePiece(level: BuildLevel, build: Build, x: number, y: numbe
 
 /**
  * A click on a junction's pivot: its starting branch flips. On a 🔒 junction the choice is kept in
- * the build's `branches`; a 🔒🔒 junction refuses. Null when there is no junction on (x, y).
+ * the build's `branches`. Null when there is no junction on (x, y).
  */
 export function flipBranch(level: BuildLevel, build: Build, x: number, y: number): Edit | null {
   const c = board(level, build).cells.get(tileKey(x, y));

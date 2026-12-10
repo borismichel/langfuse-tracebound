@@ -59,3 +59,12 @@ test("a card's text is one or two sentences", () => {
   assert.notEqual(r.status, 0);
   assert.match(r.out, /sentences/);
 });
+
+test('a junction locked full fails the check: every locked junction takes its starting branch', () => {
+  const r = checkWith('09-', l => {
+    const locked = l.locked as { lock: string; piece: { kind: string } }[];
+    locked.find(p => p.piece.kind === 'junction')!.lock = 'full';
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.out, /✗ .*junction .* can't be locked full/);
+});

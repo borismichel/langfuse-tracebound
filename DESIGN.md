@@ -91,7 +91,7 @@ A rectangular grid of tiles, x to the right and y down from `0,0` at the top-lef
 | **Mask** | A guardrail. A request entering it from any side is held one extra tick and leaves by the opposite side. A PII request is masked, which clears its PII marker. Clean and malicious requests pass unchanged: masking doesn't make an attack safe. |
 | **Block** | A guardrail. Every request that enters it, from any side, ends there. A malicious request is blocked. Any other request is a false positive. |
 | **Wall** | Impassable. A request that runs into it hits a dead end. |
-| **Locked piece** | A link or junction the player can't move, rotate or remove. A junction locked `branch` still lets the player set its starting branch with a click anywhere on its tile; one locked `full` is fixed for good. Links can only be locked `full`. Shown by a black tile border. |
+| **Locked piece** | A link or junction the player can't move, rotate or remove. A locked junction still lets the player set its starting branch with a click anywhere on its tile. Junctions can only be locked `branch` and links only `full`; the level check enforces both. Shown by a black tile border. |
 
 ### Placed by the player, from the piece allowance
 

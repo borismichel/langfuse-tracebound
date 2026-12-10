@@ -110,7 +110,7 @@ Request mixes below are written as tier and safety state in send order: S, M and
 - **New idea:** locked pieces.
 - **Combines:** the Mask, the Block, tiers and the budget.
 - **Gateway concept:** inheriting someone else's gateway config.
-- **Mix:** one user, hana: `t0` L 🔒, `t2` S, `t4` M, `t6` S ⚠, `t8` S 🔒. Models: Sock, Slopus and Tuna. 23 locked pieces: 20 links and 2 junctions locked `full`, and one junction locked `branch`.
+- **Mix:** one user, hana: `t0` L 🔒, `t2` S, `t4` M, `t6` S ⚠, `t8` S 🔒. Models: Sock, Slopus and Tuna. 23 locked pieces: 20 links locked `full` and three junctions locked `branch`. Flipping the two junctions on Hana's line away from their starting branch sends good requests into the Block.
 - **Pressure:** "as found, patched through to Slopus" fails on a PII leak. "Fix the starting branch only" wins at $9 and misses cost. "Split after the Mask starts on Tuna" fails the eval. "Split after the Mask, starting branch not fixed" fails on a PII leak. The empty board also fails on a PII leak, because the locked pieces already route requests.
 - **Aha:** the layout almost works: set the 🔒 junction's starting branch, then add one junction after the Mask.
 - **Hard star:** cost ($7). Reference build: $7, latency 23, only 7 pieces: a dip in pieces placed.

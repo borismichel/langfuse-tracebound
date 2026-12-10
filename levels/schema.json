@@ -426,7 +426,7 @@
     },
     "LockedPiece": {
       "type": "object",
-      "description": "A link or junction the player can't move. lock \"branch\" (🔒) lets the player set a junction's starting branch; \"full\" (🔒🔒) fixes everything.",
+      "description": "A link or junction the player can't move, rotate or remove. Junctions are locked \"branch\" (🔒): the player can still set the starting branch. Links are locked \"full\" (🔒🔒).",
       "additionalProperties": false,
       "required": [
         "lock",

@@ -137,8 +137,9 @@ test('Reset clears the board as one undoable step', async ({ page }) => {
 
 test('a 🔒 junction refuses removal and moving, but a click anywhere on it sets its starting branch; Reset puts it back', async ({ page }) => {
   await page.getByRole('complementary', { name: 'Campaign' }).getByRole('button', { name: /Legacy Config/ }).click();
-  const locked = board(page).locator('[data-kind="junction"][data-locked="branch"]');
-  await expect(locked).toHaveCount(1);
+  // Every locked junction takes a starting branch; use the one on Hana's own line.
+  await expect(board(page).locator('[data-kind="junction"][data-locked="branch"]')).toHaveCount(3);
+  const locked = board(page).locator('[data-kind="junction"][data-locked="branch"][data-tile="2,3"]');
   const key = (await locked.getAttribute('data-tile'))!;
   const [x, y] = key.split(',').map(Number) as [number, number];
   const before = await locked.getAttribute('data-branch');

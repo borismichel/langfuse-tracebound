@@ -143,7 +143,7 @@ export interface Tile {
   y: number;
 }
 /**
- * A link or junction the player can't move. lock "branch" (🔒) lets the player set a junction's starting branch; "full" (🔒🔒) fixes everything.
+ * A link or junction the player can't move, rotate or remove. Junctions are locked "branch" (🔒): the player can still set the starting branch. Links are locked "full" (🔒🔒).
  */
 export interface LockedPiece {
   lock: "branch" | "full";

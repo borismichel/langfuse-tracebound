@@ -55,6 +55,7 @@ export function lintLevel(level: Level): Finding[] {
   for (const v of level.virtualModels ?? []) if (v.primary === v.fallback) bad(`virtual model ${v.id} falls back to its own primary`);
   for (const l of level.locked ?? []) {
     if (l.piece.kind === 'link' && l.lock === 'branch') bad(`locked link at ${tileKey(l.piece.x, l.piece.y)} can't be 🔒 branch-settable`);
+    if (l.piece.kind === 'junction' && l.lock === 'full') bad(`locked junction at ${tileKey(l.piece.x, l.piece.y)} can't be locked full: every locked junction takes its starting branch`);
   }
   if (level.id === FINAL_LEVEL && level.deck) bad(`level ${FINAL_LEVEL} is the final exam and has no briefing deck`);
   if (level.id !== FINAL_LEVEL && !level.deck) bad('levels 1–9 need a briefing deck');
