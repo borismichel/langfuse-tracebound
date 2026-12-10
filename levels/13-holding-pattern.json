@@ -1,0 +1,609 @@
+{
+  "id": 13,
+  "name": "Holding Pattern",
+  "bonus": true,
+  "deck": [
+    {
+      "heading": "Bonus: a holding pattern",
+      "text": "There's no room for a detour long enough, but two junctions and two curves can send a request round a loop. A junction sends a request that enters by a branch out through its stem, and only a request entering by the stem turns it.",
+      "illustration": "junction"
+    }
+  ],
+  "grid": {
+    "w": 9,
+    "h": 4
+  },
+  "maxTicks": 30,
+  "keyBudget": 7,
+  "pieces": {
+    "straight": 12,
+    "curve": 5,
+    "junction": 3
+  },
+  "users": [
+    {
+      "id": "eli",
+      "name": "Eli",
+      "x": 0,
+      "y": 0,
+      "facing": "E"
+    },
+    {
+      "id": "fay",
+      "name": "Fay",
+      "x": 0,
+      "y": 2,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 8,
+      "y": 0
+    }
+  ],
+  "walls": [
+    {
+      "x": 1,
+      "y": 1
+    },
+    {
+      "x": 2,
+      "y": 1
+    },
+    {
+      "x": 3,
+      "y": 1
+    },
+    {
+      "x": 4,
+      "y": 1
+    },
+    {
+      "x": 5,
+      "y": 1
+    },
+    {
+      "x": 7,
+      "y": 1
+    },
+    {
+      "x": 8,
+      "y": 1
+    },
+    {
+      "x": 0,
+      "y": 3
+    },
+    {
+      "x": 1,
+      "y": 3
+    },
+    {
+      "x": 2,
+      "y": 3
+    },
+    {
+      "x": 5,
+      "y": 3
+    },
+    {
+      "x": 6,
+      "y": 3
+    },
+    {
+      "x": 7,
+      "y": 3
+    },
+    {
+      "x": 8,
+      "y": 3
+    }
+  ],
+  "requests": [
+    {
+      "user": "eli",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's 9 times 7?",
+      "output": "63."
+    },
+    {
+      "user": "fay",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Is it 'affect' or 'effect' in 'the change will ___ everyone'?",
+      "output": "Affect."
+    },
+    {
+      "user": "eli",
+      "at": 1,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Convert 5 km to miles",
+      "output": "About 3.1 miles."
+    },
+    {
+      "user": "eli",
+      "at": 2,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's the opposite of 'generous'?",
+      "output": "Mean, or stingy."
+    },
+    {
+      "user": "eli",
+      "at": 3,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Which planet is closest to the sun?",
+      "output": "Mercury."
+    },
+    {
+      "user": "eli",
+      "at": 4,
+      "tier": "small",
+      "safety": "clean",
+      "input": "How many minutes are in a day?",
+      "output": "1,440."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 15
+  },
+  "solutions": [
+    {
+      "name": "one lap of the holding pattern",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 0,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 2,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 2,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 1
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "shortest lanes",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 0,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a two-tile detour",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 0,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "holding pattern starts on the way out",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 0,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 6,
+            "y": 0,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 3,
+            "y": 2,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "junction",
+            "x": 4,
+            "y": 2,
+            "stem": "W",
+            "branches": [
+              "E",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 2,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ]
+}

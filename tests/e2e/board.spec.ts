@@ -11,12 +11,21 @@ const levels: Level[] = levelFiles.map(f => JSON.parse(readFileSync(join(root, '
 const open = (page: Page, name: string) =>
   page.getByRole('list', { name: 'Level select' }).getByRole('button', { name }).click();
 
+/** Opens a bonus level, first giving progress three stars on every campaign level so it is open. */
+async function openBonus(page: Page, name: string) {
+  await page.evaluate(ids => localStorage.setItem('tracebound.progress', JSON.stringify({
+    version: 1, levels: Object.fromEntries(ids.map(id => [id, { stars: 3, deckSeen: true }])),
+  })), levels.map(l => l.id));
+  await page.reload();
+  await page.getByRole('list', { name: 'Bonus levels' }).getByRole('button', { name }).click();
+}
+
 const board = (page: Page) => page.getByTestId('board-slot').getByRole('img', { name: 'Board' });
 const num = async (page: Page, attr: string) => Number(await board(page).getAttribute(attr));
 
 for (const level of levels) {
   test(`level ${level.id} draws every level-placed piece from its JSON`, async ({ page }) => {
-    await open(page, level.name);
+    await (level.bonus ? openBonus : open)(page, level.name);
     const b = board(page);
     await expect(b).toBeVisible();
     const count = (kind: string) => b.locator(`[data-kind="${kind}"]`);

@@ -2,7 +2,7 @@
 
 Tracebound is a routing puzzle about an AI gateway. Users send chat requests; during planning you build the gateway on the board out of links and junctions, then start a run and watch every request reach a model or the Block. Personal data must pass through the Mask, Attacks must end in the Block, every request must reach a model big enough for its tier, and the run must stay under the key's budget. Each request becomes a Langfuse-style trace.
 
-The campaign is 10 levels, from "Hello, Gateway" to "Black Friday". The models are parodies: Slopus, Sock and Tuna. The game ships as one self-contained HTML file that opens offline by double-click in current Chrome, Edge, Safari and Firefox, with no install, account or network.
+The campaign is 10 levels, from "Hello, Gateway" to "Black Friday", plus five bonus levels that open at 25 campaign stars. The models are parodies: Slopus, Sock and Tuna. The game ships as one self-contained HTML file that opens offline by double-click in current Chrome, Edge, Safari and Firefox, with no install, account or network.
 
 ## Reading order
 
@@ -39,7 +39,7 @@ npx playwright install   # once per machine: browsers for the end-to-end tests
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the Vite dev server (http://localhost:5173). |
-| `npm run check` | Runs every level's solutions and pressure builds through the sim and checks its star targets and empty board. Ends with `10/10 levels pass`. |
+| `npm run check` | Runs every level's solutions and pressure builds through the sim and checks its star targets and empty board. Ends with `15/15 levels pass`. |
 | `npm run typecheck` | Type-checks the project with `tsc --noEmit`. |
 | `npm test` | Type-check, the `node --test` suites in `tests/`, a build, then Playwright on the built file in Chromium, Firefox and WebKit. |
 | `npm run build` | Runs `npm run check`, then builds `dist/tracebound-v<version>.html`. A level that fails its check never ships. |

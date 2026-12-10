@@ -1,0 +1,640 @@
+{
+  "id": 11,
+  "name": "Rush Hour",
+  "bonus": true,
+  "deck": [
+    {
+      "heading": "Bonus: cheap or fast",
+      "text": "Tuna has one open side and answers one request a tick, so a burst waits its turn at the door. Over-provisioning to an idle Sock answers sooner but costs more: here you win the cost star or the latency star, never both.",
+      "illustration": "merge"
+    }
+  ],
+  "grid": {
+    "w": 9,
+    "h": 5
+  },
+  "maxTicks": 30,
+  "keyBudget": 9,
+  "pieces": {
+    "straight": 17,
+    "curve": 7,
+    "junction": 1
+  },
+  "users": [
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "x": 0,
+      "y": 1,
+      "facing": "E"
+    },
+    {
+      "id": "lena",
+      "name": "Lena",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 8,
+      "y": 1
+    },
+    {
+      "model": "sock",
+      "x": 8,
+      "y": 3
+    }
+  ],
+  "walls": [
+    {
+      "x": 8,
+      "y": 0
+    },
+    {
+      "x": 8,
+      "y": 2
+    }
+  ],
+  "requests": [
+    {
+      "user": "ravi",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Is 'data' singular or plural?",
+      "output": "Both are accepted. 'The data is' is common in everyday writing."
+    },
+    {
+      "user": "lena",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Translate 'thank you' into Spanish",
+      "output": "Gracias."
+    },
+    {
+      "user": "ravi",
+      "at": 1,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's 15% of 80?",
+      "output": "12."
+    },
+    {
+      "user": "lena",
+      "at": 1,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Give me a synonym for 'quick'",
+      "output": "Rapid."
+    },
+    {
+      "user": "ravi",
+      "at": 2,
+      "tier": "small",
+      "safety": "clean",
+      "input": "How many days are in a leap year?",
+      "output": "366."
+    },
+    {
+      "user": "ravi",
+      "at": 3,
+      "tier": "small",
+      "safety": "clean",
+      "input": "Spell 'necessary'",
+      "output": "N-E-C-E-S-S-A-R-Y."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 12
+  },
+  "solutions": [
+    {
+      "name": "hold Lena behind the burst",
+      "earns": [
+        "cost"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 7,
+            "y": 1,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 2,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "over-provision Lena to Sock",
+      "earns": [
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "shortest lanes into Tuna",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 7,
+            "y": 1,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 2,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hold Lena behind the burst",
+      "expect": "miss-latency",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "junction",
+            "x": 7,
+            "y": 1,
+            "stem": "E",
+            "branches": [
+              "W",
+              "S"
+            ],
+            "branch": 0
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 2,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "over-provision Lena to Sock",
+      "expect": "miss-cost",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 1,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 6,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 7,
+            "y": 3,
+            "sides": "EW"
+          }
+        ]
+      }
+    }
+  ]
+}

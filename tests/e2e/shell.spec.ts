@@ -40,10 +40,11 @@ test('requests carry their safety markers', async ({ page }) => {
   await expect(markers).toHaveText(['🔒 PII', '⚠ Attack']);
 });
 
-test('the campaign sidebar lists all 10 levels and switches between them', async ({ page }) => {
+test('the campaign sidebar lists all 10 campaign levels, then the bonus levels, and switches between them', async ({ page }) => {
   await open(page, 'Hello, Gateway');
   const sidebar = page.getByRole('complementary', { name: 'Campaign' });
-  await expect(sidebar.getByRole('listitem')).toHaveCount(10);
+  await expect(sidebar.getByRole('list', { name: 'Campaign levels' }).getByRole('listitem')).toHaveCount(10);
+  await expect(sidebar.getByRole('list', { name: 'Bonus levels' }).getByRole('button', { name: /Rush Hour/ })).toBeDisabled();
   await sidebar.getByRole('button', { name: /Black Friday/ }).click();
   await expect(page.getByRole('heading', { name: 'Black Friday' })).toBeVisible();
   await expect(page.getByTestId('outage-chip')).toHaveText('Sock down t26–t28');

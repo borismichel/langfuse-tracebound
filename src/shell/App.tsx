@@ -1,7 +1,7 @@
 // The shell's screen switch. Add a screen by adding a `Screen` variant and a branch below;
 // screens get navigation callbacks as props and never touch the switch themselves.
 import { useState } from 'preact/hooks';
-import { levels } from './levels.ts';
+import { campaign, levels } from './levels.ts';
 import { TitleScreen } from './screens/TitleScreen.tsx';
 import { LevelScreen } from './screens/LevelScreen.tsx';
 import { CampaignCompleteScreen } from './screens/CampaignCompleteScreen.tsx';
@@ -15,13 +15,13 @@ export function App() {
 
   switch (screen.kind) {
     case 'title':
-      return <TitleScreen levels={levels} onPlay={play} />;
+      return <TitleScreen levels={campaign} onPlay={play} />;
     case 'level':
       return (
-        <LevelScreen key={screen.id} level={levels.find(l => l.id === screen.id)!} levels={levels}
+        <LevelScreen key={screen.id} level={levels.find(l => l.id === screen.id)!} levels={campaign}
           onPlay={play} onExit={toTitle} onComplete={() => setScreen({ kind: 'complete' })} />
       );
     case 'complete':
-      return <CampaignCompleteScreen levels={levels} onExit={toTitle} />;
+      return <CampaignCompleteScreen levels={campaign} onExit={toTitle} />;
   }
 }

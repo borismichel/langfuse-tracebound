@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Board } from '../../board/board.ts';
 import { BestStars } from '../BestStars.tsx';
+import { BonusLevels } from '../BonusLevels.tsx';
 import { Building } from '../Building.tsx';
 import { Deck } from '../Deck.tsx';
 import type { ShippedLevel } from '../levels.ts';
@@ -16,10 +17,11 @@ import { TracePanel } from '../slots/TracePanel.tsx';
 
 type Props = {
   level: ShippedLevel;
+  /** The campaign levels; the bonus levels are listed after them. */
   levels: readonly ShippedLevel[];
   onPlay: (id: number) => void;
   onExit: () => void;
-  /** Opens campaign complete; offered after winning the last level. */
+  /** Opens campaign complete; offered after winning the last campaign level. */
   onComplete: () => void;
 };
 
@@ -32,12 +34,13 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
   useEffect(() => { setDeckOpen(!!level.deck && !progress.get(level.id).deckSeen); }, [level]);
   const closeDeck = () => { progress.markDeckSeen(level.id); setDeckOpen(false); };
   const planning = useRunning().phase === 'planning';
-  const next = levels.find(l => l.id > level.id);
+  // Next level stays within the campaign or within the bonus levels; only the campaign ends in campaign complete.
+  const next = level.bonus ? undefined : levels.find(l => l.id > level.id);
   return (
     <div class="product">
       <aside class="sidebar" aria-label="Campaign">
         <button type="button" class="sidebar-brand" onClick={onExit}>Back to title</button>
-        <ol class="sidebar-levels">
+        <ol class="sidebar-levels" aria-label="Campaign levels">
           {levels.map(l => (
             <li key={l.id}>
               <button type="button" class="sidebar-level" aria-current={l.id === level.id ? 'page' : undefined}
@@ -49,6 +52,14 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
             </li>
           ))}
         </ol>
+        <BonusLevels variant="sidebar" item={(l, open) => (
+          <button type="button" class="sidebar-level" disabled={!open} aria-current={l.id === level.id ? 'page' : undefined}
+            onClick={() => onPlay(l.id)}>
+            <span class="mono sidebar-level-number">{String(l.id).padStart(2, '0')}</span>
+            <span class="sidebar-level-name">{l.name}</span>
+            <BestStars stars={progress.get(l.id).stars} />
+          </button>
+        )} />
       </aside>
 
       <div class="workspace">
@@ -69,7 +80,7 @@ export function LevelScreen({ level, levels, onPlay, onExit, onComplete }: Props
           <BoardSlot level={level} onBoard={setBoard}>
             <Building level={level} board={board} />
             <Run level={level} board={board} onNext={next ? () => onPlay(next.id) : undefined}
-              onComplete={next ? undefined : onComplete} />
+              onComplete={next || level.bonus ? undefined : onComplete} />
           </BoardSlot>
           <TracePanel level={level} />
         </div>

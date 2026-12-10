@@ -1,5 +1,6 @@
 // Seam 2: the level check (`npm run check`) on edited copies of the shipped levels.
-// Covers the briefing-deck rules: schema-valid, 1–3 cards, present on levels 1–9, absent on 10.
+// Covers the briefing-deck rules (schema-valid, 1–3 cards, present on levels 1–9 and bonus levels,
+// absent on 10) and that only levels numbered after the campaign are bonus levels.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -67,4 +68,16 @@ test('a junction locked full fails the check: every locked junction takes its st
   });
   assert.notEqual(r.status, 0);
   assert.match(r.out, /✗ .*junction .* can't be locked full/);
+});
+
+test('a campaign level marked as a bonus level fails the check', () => {
+  const r = checkWith('04-', l => { l.bonus = true; });
+  assert.notEqual(r.status, 0);
+  assert.match(r.out, /04-morning-standup\.json\n(.*\n)*? {2}✗ .*bonus level/);
+});
+
+test('a level after the campaign that is not marked as a bonus level fails the check', () => {
+  const r = checkWith('11-', l => { delete l.bonus; });
+  assert.notEqual(r.status, 0);
+  assert.match(r.out, /11-rush-hour\.json\n(.*\n)*? {2}✗ .*bonus level/);
 });

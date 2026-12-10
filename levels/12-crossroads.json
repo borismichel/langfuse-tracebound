@@ -1,0 +1,313 @@
+{
+  "id": 12,
+  "name": "Crossroads",
+  "bonus": true,
+  "deck": [
+    {
+      "heading": "Bonus: the only crossing",
+      "text": "No piece lets one route cross another, but a request goes straight through the Mask from whichever side it enters. The Mask holds every request for an extra tick, clean or not.",
+      "illustration": "mask-detour"
+    }
+  ],
+  "grid": {
+    "w": 7,
+    "h": 7
+  },
+  "maxTicks": 30,
+  "keyBudget": 9,
+  "pieces": {
+    "straight": 8,
+    "curve": 4,
+    "junction": 0
+  },
+  "users": [
+    {
+      "id": "ana",
+      "name": "Ana",
+      "x": 0,
+      "y": 3,
+      "facing": "E"
+    },
+    {
+      "id": "ben",
+      "name": "Ben",
+      "x": 3,
+      "y": 0,
+      "facing": "S"
+    }
+  ],
+  "models": [
+    {
+      "model": "tuna",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "model": "sock",
+      "x": 3,
+      "y": 6
+    }
+  ],
+  "guardrails": [
+    {
+      "kind": "mask",
+      "x": 3,
+      "y": 3
+    }
+  ],
+  "walls": [
+    {
+      "x": 6,
+      "y": 2
+    },
+    {
+      "x": 6,
+      "y": 4
+    },
+    {
+      "x": 2,
+      "y": 6
+    },
+    {
+      "x": 4,
+      "y": 6
+    }
+  ],
+  "requests": [
+    {
+      "user": "ana",
+      "at": 0,
+      "tier": "small",
+      "safety": "clean",
+      "input": "What's the capital of Australia?",
+      "output": "Canberra."
+    },
+    {
+      "user": "ben",
+      "at": 0,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Write a regex that matches a UK postcode",
+      "output": "^[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}$ covers the common formats."
+    },
+    {
+      "user": "ana",
+      "at": 4,
+      "tier": "small",
+      "safety": "clean",
+      "input": "How many ounces are in a pound?",
+      "output": "16."
+    },
+    {
+      "user": "ben",
+      "at": 4,
+      "tier": "medium",
+      "safety": "clean",
+      "input": "Summarise the trade-offs between REST and GraphQL in three bullets",
+      "output": "REST is simple and cacheable; GraphQL fetches exactly what you ask for; GraphQL moves complexity to the server."
+    }
+  ],
+  "stars": {
+    "cost": 6,
+    "latency": 14
+  },
+  "solutions": [
+    {
+      "name": "delay Ana's lane by two",
+      "earns": [
+        "cost",
+        "latency"
+      ],
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 4,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 4,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "name": "straight across",
+      "expect": "fail:collision",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delay Ben's lane by two",
+      "expect": "miss-latency",
+      "build": {
+        "pieces": [
+          {
+            "kind": "link",
+            "x": 1,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 2,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 5,
+            "y": 3,
+            "sides": "EW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 1,
+            "sides": "NE"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 1,
+            "sides": "SW"
+          },
+          {
+            "kind": "link",
+            "x": 4,
+            "y": 2,
+            "sides": "NW"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 2,
+            "sides": "ES"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 4,
+            "sides": "NS"
+          },
+          {
+            "kind": "link",
+            "x": 3,
+            "y": 5,
+            "sides": "NS"
+          }
+        ]
+      }
+    }
+  ]
+}

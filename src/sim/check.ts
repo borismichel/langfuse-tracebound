@@ -57,8 +57,9 @@ export function lintLevel(level: Level): Finding[] {
     if (l.piece.kind === 'link' && l.lock === 'branch') bad(`locked link at ${tileKey(l.piece.x, l.piece.y)} can't be 🔒 branch-settable`);
     if (l.piece.kind === 'junction' && l.lock === 'full') bad(`locked junction at ${tileKey(l.piece.x, l.piece.y)} can't be locked full: every locked junction takes its starting branch`);
   }
+  if (!!level.bonus !== level.id > FINAL_LEVEL) bad(`levels 1–${FINAL_LEVEL} are the campaign; a bonus level sets bonus and is numbered ${FINAL_LEVEL + 1} or up`);
   if (level.id === FINAL_LEVEL && level.deck) bad(`level ${FINAL_LEVEL} is the final exam and has no briefing deck`);
-  if (level.id !== FINAL_LEVEL && !level.deck) bad('levels 1–9 need a briefing deck');
+  if (level.id !== FINAL_LEVEL && !level.deck) bad('levels 1–9 and bonus levels need a briefing deck');
   (level.deck ?? []).forEach((c, i) => {
     const at = `briefing deck card ${i + 1}`;
     if (/<(?!\/?b>)/.test(c.text)) bad(`${at}: text may only use <b> tags`);

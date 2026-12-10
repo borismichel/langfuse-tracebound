@@ -27,12 +27,16 @@ export type Tier = "small" | "medium" | "large";
  */
 export interface Level {
   /**
-   * Level number in the campaign, 1–10.
+   * Level number: 1–10 in the campaign, 11 and up for bonus levels.
    */
   id: number;
   name: string;
   /**
-   * The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 have one; the final level has none.
+   * A bonus level: outside the campaign, listed after it, and open once the player holds 25 campaign stars. Its solutions together still earn both stars, but no single build need earn both.
+   */
+  bonus?: boolean;
+  /**
+   * The briefing deck: one card per new idea, shown before planning the first time the level is played. Levels 1–9 and bonus levels have one; the final level has none.
    *
    * @minItems 1
    * @maxItems 3

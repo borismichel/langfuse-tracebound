@@ -1,6 +1,6 @@
 # Tracebound: levels
 
-The campaign is 10 levels. The level JSON in [levels/](levels) is the source of truth for level content, and [levels/schema.json](levels/schema.json) is the source of truth for the format. Edit the JSON, then re-run `npm run check`. Every number here comes from the JSON and the `npm run check` output; where this document and the JSON disagree, the JSON wins. Rules are in [DESIGN.md](DESIGN.md); terms follow [GLOSSARY.md](GLOSSARY.md).
+The campaign is 10 levels, followed by five bonus levels. The level JSON in [levels/](levels) is the source of truth for level content, and [levels/schema.json](levels/schema.json) is the source of truth for the format. Edit the JSON, then re-run `npm run check`. Every number here comes from the JSON and the `npm run check` output; where this document and the JSON disagree, the JSON wins. Rules are in [DESIGN.md](DESIGN.md); terms follow [GLOSSARY.md](GLOSSARY.md).
 
 Request mixes below are written as tier and safety state in send order: S, M and L are small, medium and large; 🔒 is PII and ⚠ is an Attack; `tN` is the send tick.
 
@@ -125,6 +125,68 @@ Request mixes below are written as tier and safety state in send order: S, M and
 - **Aha:** delay Ines to merge, and lengthen only the Virtual model lane so its requests miss the outage.
 - **Hard star:** both. Reference build: $13, latency 32, 29 pieces with 4 junctions.
 
+## Bonus levels
+
+Bonus levels sit outside the campaign. They are listed after level 10 and open once the player holds 25 stars across the campaign levels. They have no par time, take no part in the desk review or the playtest gate, and don't appear on campaign complete.
+
+| # | Name | New idea | Grid | Pieces (straight / curve / junction) | Budget | Cost ★ | Latency ★ | Last tick |
+|---|---|---|---|---|---|---|---|---|
+| 11 | Rush Hour | the cost star and the latency star pull against each other | 9×5 | 17 / 7 / 1 | $9 | $6 | 12 | 30 |
+| 12 | Crossroads | the Mask is the only place two routes can cross | 7×7 | 8 / 4 / 0 | $9 | $6 | 14 | 30 |
+| 13 | Holding Pattern | a loop of two junctions delays a request where no detour fits | 9×4 | 12 / 5 / 3 | $7 | $6 | 15 | 30 |
+| 14 | Sacrifice | over-provision on purpose: no build gives every request its own tier | 9×7 | 11 / 1 / 2 | $14 | $13 | 21 | 40 |
+| 15 | Gauntlet | none: the Mask crossing and the holding pattern at once | 9×9 | 12 / 4 / 2 | $7 | $6 | 19 | 40 |
+
+Bonus levels 12–15 set their piece allowances exactly: the most any reference or pressure build needs, without the 3 extra straights and 2 extra curves the campaign gives. The constraint is the puzzle.
+
+### 11. Rush Hour
+
+- **New idea:** the cost star and the latency star pull against each other, so no build earns both. The best clear is ★★☆, and the player picks which star.
+- **Combines:** merging and collision timing (level 5) with over-provisioning (level 2).
+- **Gateway concept:** a burst of cheap traffic waits its turn at one small model, while a bigger model sits idle. Paying for the bigger model buys latency.
+- **Mix:** ravi `t0`–`t3` S, four in a row; lena `t0` S, `t1` S. Models: Tuna and Sock. Two walls leave Tuna one open side, at (7,1), so every request bound for Tuna passes there one tick at a time.
+- **Pressure:** "shortest lanes into Tuna" collides. "Hold Lena behind the burst" wins at $6 and misses latency (14). "Over-provision Lena to Sock" wins at latency 12 and misses cost ($8).
+- **Why no build earns both:** the cost star ($6) needs all six requests on Tuna. They cross (7,1) at different ticks, the first no sooner than `t7`, so the last one reaches Tuna at `t13` at the earliest and resolves at 14. Any request on Sock costs at least $7.
+- **Aha:** lengthen Lena's lane by two to wait behind Ravi's burst for the cost star, or send her to Sock for the latency star.
+- **Hard star:** either; both is impossible. Reference builds: $6, latency 14, 17 pieces with one junction; $8, latency 12, 14 pieces.
+- **Design note:** models take requests from any side, and answered requests never collide, so the two walls beside Tuna carry the level. Without them, two lanes reach Tuna side by side and both stars come back.
+
+### 12. Crossroads
+
+- **New idea:** no piece lets one route cross another, but the Mask passes a request straight through from any side, so it's the only crossing on the board. It also holds every request for an extra tick, clean or not.
+- **Combines:** collision timing (level 5) with the Mask (level 3).
+- **Mix:** ana `t0` S, `t4` S, from the west to Tuna in the east; ben `t0` M, `t4` M, from the north to Sock in the south. No junctions. Walls leave Tuna open only to the west and Sock only to the north, so neither user can reach the other's model.
+- **Pressure:** "straight across" collides in the Mask. "Delay Ben's lane by two" wins at latency 15 and misses latency.
+- **Aha:** two clean streams share the Mask by taking turns, two ticks each, and delaying Ana rather than Ben puts the faster model last.
+- **Hard star:** latency (14), which is the floor: four requests hold the Mask for eight ticks from `t3`, so the last leaves at `t11`, and only a Tuna request can resolve by 14. Reference build: $6, latency 14, 10 pieces.
+
+### 13. Holding Pattern
+
+- **New idea:** the holding pattern. Two junctions and two curves make a loop that delays a request by four ticks where the walls leave room only for a two-tick detour.
+- **Combines:** merging junctions and collision timing (level 5).
+- **Mix:** eli `t0`–`t4` S, five in a row along the top corridor; fay `t0` S along the corridor below, which has one 2×1 pocket. Fay merges into Eli's lane at (6,0), next to Tuna. Model: Tuna.
+- **Pressure:** "shortest lanes" and "a two-tile detour" collide at the merge. "Holding pattern starts on the way out" sends Fay straight through and collides too.
+- **Aha:** a junction entered by a branch leaves by its stem without turning, so a merge junction and a split junction side by side make a loop, and the split's starting branch decides who laps.
+- **Hard star:** none beyond the clear: every win is ★★★. Reference build: $6, latency 15, 16 pieces with three junctions.
+
+### 14. Sacrifice
+
+- **New idea:** over-provision on purpose. No build with two junctions sends every request to its own tier, and the budget leaves no room for a second mistake.
+- **Combines:** chained junctions across three models (level 4) with the budget.
+- **Mix:** one user, gus, every two ticks from `t0`: S, L, M, S, M, S. Models: Sock, Slopus and Tuna.
+- **Pressure:** "everything to Slopus" and "one junction: Sock and Slopus" ($15) fail over budget. "Second junction starts on Tuna" and "first junction starts on the chain" fail the eval.
+- **Why it's the only win:** over every junction tree with up to two junctions, the cheapest valid build is $13, and only one tree reaches it: the first junction alternates Sock and the second junction, and the second alternates Slopus and Tuna, starting on Slopus. Requests 1 and 6 are over-provisioned. A third junction would bring it down to $11.
+- **Aha:** stop looking for the build where every request gets its own tier; look for the cheapest one that's wrong.
+- **Hard star:** none beyond the clear: the only win is $13 at latency 21. Reference build: $13, latency 21, 14 pieces with two junctions.
+
+### 15. Gauntlet
+
+- **New idea:** none. The bonus finale: the Mask crossing (level 12) and the holding pattern (level 13) at once.
+- **Mix:** ana `t0` S, `t5` S, west to Tuna along a walled corridor with one 2×1 pocket; ben `t0` M, `t2` M, north to Sock down a walled corridor with none. The Mask sits where they cross.
+- **Pressure:** "straight across" collides in the Mask. "Ana's two-tile detour" collides with Ben's second request. "Holding pattern starts on the way out" collides in the Mask.
+- **Aha:** Ben can't wait, so Ana must: a two-tick detour still meets Ben in the Mask, and only a lap of the holding pattern clears it. Ana's second request laps too, because each request turns the loop's junction once.
+- **Hard star:** none beyond the clear. Reference build: $6, latency 19, 14 pieces with two junctions.
+
 ---
 
 ## Par times
@@ -201,6 +263,12 @@ On failure, ease the levels with the levers, re-check, and playtest again with f
 
 - Levels 4–9 each add exactly one new idea, and that idea is needed for a ⭐ clear. Level 10 adds none and is the only peak.
 - Locked pieces appear only in level 9.
+- Every campaign level can be cleared at three stars. A level whose stars pull against each other is a bonus level.
+
+**Bonus levels**
+
+- Bonus levels set `bonus: true` and are numbered 11 and up. They open at 25 campaign stars.
+- Each has a briefing deck. Its solutions together still earn both stars, and its pressure builds show why no single build does.
 - A level's budget never triggers before the failure it teaches, unless the budget is the lesson (levels 4 and 6).
 - A level with both a direct lane to a model and a Virtual model in front of that model makes the direct lane one tick shorter than the Virtual model lane.
 
@@ -210,8 +278,8 @@ On failure, ease the levels with the levers, re-check, and playtest again with f
 - Pieces are named by their sides. A link is `{kind: "link", x, y, sides}` with sides `EW`, `NS`, `NE`, `ES`, `SW` or `NW`. A junction is `{kind: "junction", x, y, stem, branches: [a, b], branch: 0 | 1}`.
 - `solutions` each name the stars they earn, and together they cover both stars. `pressure` builds each expect `fail:<kind>`, `miss-cost` or `miss-latency`. Neither ships in the game file.
 - Piece allowances are the most any reference or pressure build needs, plus 3 straights and 2 curves. Junction allowances are exact.
-- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) describe what is on screen, so re-check them after any UI change. Levels 1–9 get one; level 10 doesn't. Each card's text is one or two sentences, and its illustration id names a drawing in `src/board/illustrations.ts`. `npm run check` enforces all of this.
+- Briefing decks (`deck`, 1–3 cards of `heading`, `text` and `illustration`) describe what is on screen, so re-check them after any UI change. Levels 1–9 and bonus levels get one; level 10 doesn't. Each card's text is one or two sentences, and its illustration id names a drawing in `src/board/illustrations.ts`. `npm run check` enforces all of this.
 
-**What `npm run check` enforces** beyond the schema: no overlapping tiles; `pii` and `attack` present exactly when the safety state needs them; PII text present in the input; the cost target below the budget; every solution winning and earning the stars it names; both stars reachable; every pressure build failing for its labelled reason; and an empty board failing.
+**What `npm run check` enforces** beyond the schema: no overlapping tiles; `pii` and `attack` present exactly when the safety state needs them; PII text present in the input; the cost target below the budget; every solution winning and earning the stars it names; both stars reachable; `bonus` set exactly on levels numbered after the campaign; every pressure build failing for its labelled reason; and an empty board failing.
 
 **Known gap against these rules** (the JSON passes `npm run check`, which doesn't enforce it): levels 1–3 have smaller straight and curve allowances than the +3 / +2 rule gives. Level 1 has 13 / 5 against 16 / 7, level 2 has 9 / 3 against 11 / 4, and level 3 has 14 straights against 16.
