@@ -39,7 +39,10 @@ test('under-routing is answered, charged, then fails the eval', () => {
   assert.equal(s.spent, 1);
   const [t] = buildTraces(s);
   assert.equal(t.observations.filter(o => o.type === 'GENERATION').length, 1);
-  assert.equal(t.scores[0].value, 0);
+  assert.deepEqual(t.scores.slice(0, 2), [
+    { name: 'quality', value: 0, comment: 'fail: needs medium-tier reasoning' },
+    { name: 'right-sized', value: 0, comment: 'under-routed: medium request on Tuna' },
+  ]);
 });
 
 test('over-provisioning wins but is flagged', () => {

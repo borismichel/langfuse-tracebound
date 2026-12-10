@@ -9,7 +9,8 @@
     },
     {
       "heading": "Building",
-      "text": "Click an empty tile to pick a piece for it, or drag one from <b>Pieces</b>; it turns to fit its neighbours. Click a piece to turn it, drag it to move it, and right-click it to take it back.",
+      "text": "Drag from a user's desk to lay links, with curves at the turns, or click an empty tile to pick a piece for it. Click a piece to turn it, drag it to move it, and right-click it to take it back.",
+      "touchText": "Drag from a user's desk to lay links, with curves at the turns, or tap an empty tile to pick a piece for it. Tap a piece to turn it, drag it to move it, and press and hold it to take it back.",
       "illustration": "building"
     },
     {

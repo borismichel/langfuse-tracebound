@@ -11,7 +11,6 @@
 .type-tile.type-event { background: #828e00; }
 .type-tile.type-guardrail { background: #e23f40; }
 
-.trace-panel { display: flex; flex-direction: column; }
 .trace-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .trace-heading h2 { margin: 0; font-size: 13px; font-weight: 500; }
 .trace-following { font-size: 12px; color: var(--muted); }
@@ -22,16 +21,38 @@
 .level-badge.level-error { color: #9f0712; background: rgb(255 226 226 / .7); }
 .level-badge.level-warning { color: #894b00; background: rgb(254 249 194 / .7); }
 
-.trace-list { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 2px; max-height: 168px; overflow-y: auto; border-bottom: 1px solid var(--line); flex: none; }
-.trace-item { width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 5px 8px; text-align: left; background: none; border: 0; border-radius: 6px; cursor: pointer; }
-.trace-item:hover { background: var(--surface); }
-.trace-item[aria-pressed='true'] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-.trace-item-head { display: flex; align-items: center; gap: 6px; }
-.trace-item-name { font-weight: 500; }
-.trace-item-status { margin-left: auto; font-size: 12px; color: var(--muted); }
-.trace-item-input { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One card per trace: folded to its head line, or open with its evals, tree and detail. */
+.trace-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trace-card { flex: none; overflow: hidden; background: rgba(255, 255, 255, .94); border: 1px solid rgba(24, 24, 27, .08); border-radius: 12px; box-shadow: 0 4px 16px rgba(24, 24, 27, .07); }
+.trace-card[data-open='true'] { box-shadow: 0 0 0 2px #fbff81, 0 8px 28px rgba(24, 24, 27, .12); }
+.trace-card-failed { border-color: #fca5a5; }
+.trace-item { width: 100%; display: flex; align-items: center; gap: 6px; padding: 9px 12px; text-align: left; background: none; border: 0; cursor: pointer; font-size: 13px; }
+.trace-item:hover { background: rgba(0, 0, 0, .025); }
+.trace-caret { width: 10px; color: var(--muted); }
+.trace-item-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace-item-metrics { display: flex; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.trace-item-status { font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+.trace-status-running { background: #eff6ff; color: #1d4ed8; }
+.trace-status-answered { background: #f0fdf4; color: #15803d; }
+.trace-status-failed { background: #fef2f2; color: #b91c1c; }
+.trace-card-body { border-top: 1px solid var(--line); background: #fff; }
+.trace-card-body .trace-tree { border-bottom: 1px solid var(--line); }
 
-.trace-tree { padding: 6px; border-bottom: 1px solid var(--line); flex: none; }
+/* Evals: a mark per goal on a folded card, a list with each goal's comment on an open one. */
+.score-marks { display: inline-flex; gap: 3px; }
+.score-mark { flex: none; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; line-height: 1; font-weight: 600; }
+.score-pass .score-mark, .score-mark.score-pass { background: #dcfce7; color: #15803d; }
+.score-fail .score-mark, .score-mark.score-fail { background: #fee2e2; color: #b91c1c; }
+.score-flag .score-mark, .score-mark.score-flag { background: #fef3c7; color: #b45309; }
+.trace-evals { padding: 8px 12px 10px; border-bottom: 1px solid var(--line); }
+.trace-evals h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.trace-evals ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.trace-eval { display: grid; grid-template-columns: 16px auto auto 1fr; column-gap: 6px; align-items: baseline; font-size: 12.5px; }
+.trace-eval-name { font-weight: 500; white-space: nowrap; }
+.trace-eval-value { font-size: 11.5px; color: var(--muted); }
+.trace-eval-comment { font-size: 11.5px; color: var(--muted); }
+
+.trace-tree { padding: 6px; flex: none; }
 .tree-row { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
 .tree-row:hover { background: var(--surface); }
 .tree-row[aria-selected='true'] { background: #f4f4f5; box-shadow: inset 0 0 0 1px var(--line); }
@@ -48,9 +69,6 @@
 .tree-pulse { animation: tree-pulse 600ms ease-in-out 3; }
 @keyframes tree-pulse { 50% { background: rgb(255 226 226 / .9); box-shadow: inset 0 0 0 1px #fca5a5; } }
 
-.score-badge { display: inline-block; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: 4px; border: 1px solid var(--line); }
-.score-pass { color: #3f6b22; background: #f0fdf4; border-color: #bbf7d0; }
-.score-fail { color: #9f0712; background: #fef2f2; border-color: #fecaca; }
 .tag { display: inline-block; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink); font-family: var(--font-sans); }
 .chip.tag { font-size: 12px; line-height: 20px; padding: 1px 8px; border-radius: 6px; }
 
@@ -70,7 +88,6 @@
 .bubble-role { display: block; font-size: 11px; color: var(--muted); }
 .bubble p { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.4; overflow-wrap: anywhere; }
 .raw { margin: 0; padding: 8px; font-size: 11px; line-height: 1.5; background: #e4e4e7; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.detail-score { margin: 0; font-size: 12px; }
 .detail-metadata { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .detail-metadata div { display: flex; gap: 8px; }
 .detail-metadata dt { color: var(--muted); min-width: 88px; }

@@ -4,7 +4,8 @@
   "deck": [
     {
       "heading": "New: junctions",
-      "text": "A request that enters a junction by its stem leaves down the solid branch, and the junction then turns to its other branch. Click the yellow pivot to choose the branch it starts on.",
+      "text": "A request that enters a junction by its stem leaves down the solid branch, and the junction then turns to its other branch. Click the yellow pivot to choose the branch it starts on, and anywhere else on the junction to turn it.",
+      "touchText": "A request that enters a junction by its stem leaves down the solid branch, and the junction then turns to its other branch. Tap the yellow pivot to choose the branch it starts on, and anywhere else on the junction to turn it.",
       "illustration": "junction"
     },
     {

@@ -1,5 +1,6 @@
 // Where the built file is, the version it should carry, and a page fixture that opens it.
 // Shared by every Playwright spec.
+import type { Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,3 +57,9 @@ export const test = base.extend<{ decksSeen: boolean; game: void }>({
   }, { auto: true }],
 });
 export { expect };
+
+/** Opens a level from inside another one, through the level select menu in the top bar. */
+export async function openFromMenu(page: Page, name: string | RegExp): Promise<void> {
+  await page.getByRole('banner').getByRole('button', { name: 'Levels' }).click();
+  await page.getByRole('region', { name: 'Level menu' }).getByRole('button', { name }).click();
+}

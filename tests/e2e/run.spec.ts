@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, root } from './built.ts';
+import { test, expect, openFromMenu, root } from './built.ts';
 
 const board = (page: Page) => page.getByTestId('board-slot').getByRole('img', { name: 'Board' });
 const pieces = (page: Page) => page.getByRole('region', { name: 'Pieces' });
@@ -64,35 +64,34 @@ test('level 1 runs to a win with the sim\'s stars, kept after a reload', async (
   await expect(pieces(page).getByRole('button', { name: 'Reset' })).toBeDisabled();
   await expect(chats(page).nth(0)).toHaveAttribute('data-sent', 'true');
   await button(page, 'Pause').click();
-  const held = await page.getByTestId('tick-chip').textContent();
+  const held = await page.getByTestId('latency-gauge').textContent();
   await page.waitForTimeout(1200);
-  await expect(page.getByTestId('tick-chip')).toHaveText(held!);
+  await expect(page.getByTestId('latency-gauge')).toHaveText(held!);
   await button(page, 'Resume').click();
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' }).click();
   await expect(page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Traces open as requests are sent; the chips follow the run.
+  // Traces open as requests are sent; the gauges follow the run.
   await expect(page.getByTestId('trace-item')).toHaveCount(2);
   const card = page.getByRole('dialog', { name: 'Level solved' });
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
-  await expect(page.getByTestId('tick-chip')).toHaveText('Tick t11');
-  await expect(page.getByTestId('budget-chip')).toHaveText('Budget $3 of $10');
-  await expect(page.getByTestId('resolved-chip')).toHaveText('Resolved 2 of 2');
+  await expect(page.getByTestId('latency-gauge')).toHaveText('Latency t11 target t11');
+  await expect(page.getByTestId('budget-gauge')).toHaveText('Budget $3 of $10');
+  await expect(page.getByTestId('resolved-gauge')).toHaveText('Resolved 2 of 2');
 
-  // Answered chats fold to one line, and a click reopens one.
-  await expect(chats(page).nth(0)).toContainText('Priya #1 ✓ answered');
-  await expect(chats(page).nth(0)).toHaveAttribute('data-folded', 'true');
-  await chats(page).nth(0).getByRole('button', { name: /Priya #1/ }).click();
-  await expect(chats(page).nth(0)).toHaveAttribute('data-folded', 'false');
-  await expect(chats(page).nth(0)).toContainText('React Strict Mode');
+  // Answered chats never fold: the input stays, and the output answers it in the model's colour.
+  await expect(chats(page).nth(0)).toContainText('Priya');
+  await expect(chats(page).nth(0).getByTestId('chat-output')).toContainText('React Strict Mode');
+  await expect(chats(page).nth(0).locator('.chat-answer')).toHaveClass(/chat-answer-sock/);
+  await expect(chats(page).nth(0).getByTestId('chat-status')).toHaveText('answered');
 
   // Back to planning keeps the build.
   await card.getByRole('button', { name: 'Back to planning' }).click();
   await expect(card).toHaveCount(0);
   await expect(pieces(page).getByRole('button', { name: 'Reset' })).toBeEnabled();
   await expect(tile(page, 6, 0)).toHaveAttribute('data-sides', 'ES');
-  await expect(page.getByTestId('tick-chip')).toHaveText('Tick t0');
+  await expect(page.getByTestId('latency-gauge')).toHaveText('Latency t0 target t11');
   await expect(button(page, 'Run')).toBeVisible();
 
   await page.reload();
@@ -103,7 +102,7 @@ test('level 1 runs to a win with the sim\'s stars, kept after a reload', async (
 test('during an outage the model\'s cap greys and its chip says when it is back', async ({ page }) => {
   // Level 8: Sock is down from t10 up to t17. Its reference build routes around the window.
   const level = JSON.parse(readFileSync(join(root, 'levels', '08-sock-is-down.json'), 'utf8')) as { solutions: { build: unknown }[] };
-  await page.getByRole('complementary', { name: 'Campaign' }).getByRole('button', { name: /Sock Is Down/ }).click();
+  await openFromMenu(page, /Sock Is Down/);
   await expect(page.getByTestId('outage-chip')).toHaveText('Sock down t10–t16');
   await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 8);
   await page.evaluate(build => (window as unknown as { tracebound: { run(b: unknown): void } }).tracebound.run(build), level.solutions[0]!.build);
@@ -119,12 +118,12 @@ test('a failed run stops and offers Back to planning', async ({ page }) => {
   await button(page, 'Run').click();
   await expect(button(page, 'Back to planning')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Level solved' })).toHaveCount(0);
-  await expect(page.getByTestId('tick-chip')).toHaveText('Tick t1');
+  await expect(page.getByTestId('latency-gauge')).toHaveText('Latency t1 target t11');
   await button(page, 'Back to planning').click();
   await expect(button(page, 'Run')).toBeVisible();
 });
 
-test('an over-provisioned answer floats a plain "+$n" and folds to "✓ answered"', async ({ page }) => {
+test('an over-provisioned answer floats a plain "+$n" and answers in the colour of the model that answered', async ({ page }) => {
   // Level 1's pressure build "both to Sock": Max's small request is answered by Sock.
   const level = JSON.parse(readFileSync(join(root, 'levels', '01-hello-gateway.json'), 'utf8')) as { pressure: { name: string; build: unknown }[] };
   await page.waitForFunction(() => (window as unknown as { tracebound?: { level: number } }).tracebound?.level === 1);
@@ -140,8 +139,10 @@ test('an over-provisioned answer floats a plain "+$n" and folds to "✓ answered
   await page.evaluate(b => (window as unknown as { tracebound: { run(b: unknown): void } }).tracebound.run(b), build);
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '2x' }).click();
   await expect(page.getByRole('dialog', { name: 'Level solved' })).toBeVisible({ timeout: 15_000 });
-  await expect(chats(page).nth(1)).toHaveAttribute('data-folded', 'true');
-  await expect(chats(page).nth(1).getByRole('button', { name: /Max #2/ })).toHaveText('Max #2 ✓ answered');
+  // Max's small request needs Tuna; Sock answers it, so the answer is Sock black.
+  await expect(chats(page).nth(1).getByTestId('needed-model')).toHaveText('Tuna');
+  await expect(chats(page).nth(1).locator('.chat-answer')).toHaveClass(/chat-answer-sock/);
+  await expect(chats(page).nth(1).getByTestId('chat-status')).toHaveText('answered, over-provisioned');
   const floats = await page.evaluate(() => [...(window as unknown as { floats: Set<string> }).floats]);
   expect(floats.filter(f => f.startsWith('+$'))).toEqual(['+$2']);
   expect(floats.join(' ')).not.toContain('💸');
@@ -165,8 +166,9 @@ test('a win celebrates over the board with a success toast, and the card stays c
   await expect(burst).toHaveAttribute('aria-hidden', 'true');
   expect(await burst.locator('[data-confetti]').count()).toBeGreaterThan(12);
   await expect(page.getByTestId('win-toast')).toHaveText('Level solved. Every request resolved.');
-  // While the confetti still falls, the card's buttons take the click.
-  await card.getByRole('button', { name: 'Back to planning' }).click({ timeout: 1000 });
+  // While the confetti still falls (2–3 s), the card's buttons take the click. The window allows for
+  // the card's drop settling slowly when every browser runs at once.
+  await card.getByRole('button', { name: 'Back to planning' }).click({ timeout: 2000 });
   await expect(card).toHaveCount(0);
   await expect(burst).toHaveCount(0);
   await expect(page.getByTestId('win-toast')).toHaveCount(0);

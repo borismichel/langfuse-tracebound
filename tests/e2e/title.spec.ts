@@ -39,6 +39,7 @@ test('any level opens, even the last, and leads back to the title screen', async
   const last = levelNames[9]!;
   await page.getByRole('list', { name: 'Level select' }).getByRole('button', { name: last }).click();
   await expect(page.getByRole('heading', { name: last })).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: 'Levels' }).click();
   await page.getByRole('button', { name: 'Back to title' }).click();
   await expect(page.getByRole('list', { name: 'Level select' })).toBeVisible();
 });
@@ -61,4 +62,10 @@ test('the bonus levels follow the campaign and open at 25 campaign stars', async
   for (const [i, l] of bonusLevels.entries()) await expect(bonus.nth(i)).toBeEnabled();
   await bonus.first().click();
   await expect(page.getByRole('heading', { name: bonusLevels[0]!.name })).toBeVisible();
+});
+
+test('the title screen carries the subtitle over a gateway board in the background', async ({ page }) => {
+  await expect(page.getByTestId('subtitle')).toHaveText('A Langfuse AI Gateway puzzle');
+  await expect(page.locator('.title-board svg[data-illustration="title"]')).toBeAttached();
+  await expect(page.locator('.title-board')).toHaveAttribute('aria-hidden', 'true');
 });

@@ -19,8 +19,8 @@ type Board = {
   marks?: Mark[];
   down?: ModelId[];
   motion?: Record<string, CellMotion>;
-  /** Chips and notes drawn on top, placed with the board's pen. */
-  notes?: (g: Pen) => string;
+  /** Chips and notes drawn on top, placed with the board's pen; `touch` words them for taps instead of clicks. */
+  notes?: (g: Pen, touch: boolean) => string;
   camera?: Partial<Camera>;
 };
 
@@ -50,9 +50,9 @@ const ILLUSTRATIONS: Record<IllustrationId, Board | Drawing> = {
     pieces: [link(1, 0, 'EW'), link(2, 0, 'EW'), link(3, 0, 'SW')],
     preview: link(3, 1, 'NE'),
     marks: [{ x: 3, y: 0, colour: '#9BA10F' }, { x: 1, y: 0, colour: RED }],
-    notes: g => g.chip(g.P(3.5, 1.5, 5), 'click a tile, or drag from Pieces', undefined, 14)
-      + g.chip(g.P(3.5, .5, 5), 'click to turn, drag to move', undefined, 16)
-      + g.chip(g.P(1.5, .5, 5), 'right-click to take back', undefined, 16),
+    notes: (g, touch) => g.chip(g.P(3.5, 1.5, 5), touch ? 'tap a tile, or drag from Pieces' : 'click a tile, or drag from Pieces', undefined, 14)
+      + g.chip(g.P(3.5, .5, 5), touch ? 'tap to turn, drag to move' : 'click to turn, drag to move', undefined, 16)
+      + g.chip(g.P(1.5, .5, 5), touch ? 'hold to take back' : 'right-click to take back', undefined, 16),
   },
   run: {
     board: {
@@ -213,12 +213,16 @@ function outageTimeline(): string {
 export const illustrationIds = Object.keys(ILLUSTRATIONS) as IllustrationId[];
 
 /** Standalone SVG markup for an illustration, or null for an unknown id. */
-export function illustration(id: string): string | null {
+export function illustration(id: string, touch = false): string | null {
   const ill = (ILLUSTRATIONS as Record<string, Board | Drawing | undefined>)[id];
   if (!ill) return null;
   if (ill.kind === 'drawing') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 180" role="img" data-illustration="${id}">${ill.svg()}</svg>`;
   }
+  return boardSvg(ill, id, touch);
+}
+
+function boardSvg(ill: Board, id: string, touch: boolean): string {
   const level = { walls: [], virtualModels: [], guardrails: [], locked: [], ...ill.board } as unknown as ShippedLevel;
   const scene = levelScene(level, { pieces: ill.pieces ?? [] });
   scene.requests = ill.requests ?? [];
@@ -232,5 +236,35 @@ export function illustration(id: string): string | null {
   const xs = c.map(p => p[0]), ys = c.map(p => p[1]), pad = U * .5;
   const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
   const vb = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0].map(n => n.toFixed(1)).join(' ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" data-illustration="${id}">${drawScene(scene, cam, ill.notes)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" data-illustration="${id}">${drawScene(scene, cam, ill.notes ? g => ill.notes!(g, touch) : undefined)}</svg>`;
+}
+
+const lane = (from: number, to: number, y: number): Piece[] => Array.from({ length: to - from + 1 }, (_, i) => link(from + i, y, 'EW'));
+
+/** The title screen's background: a finished gateway, three users routed to the three models, one through the Mask. */
+const TITLE: Board = {
+  board: {
+    grid: { w: 14, h: 8 },
+    users: [user('priya', 0, 1), user('max', 0, 3), user('lena', 0, 6)],
+    models: [{ model: 'sock', x: 13, y: 1 }, { model: 'tuna', x: 13, y: 4 }, { model: 'slopus', x: 13, y: 6 }],
+    guardrails: [{ kind: 'mask', x: 5, y: 6 }],
+  },
+  pieces: [
+    ...lane(1, 12, 1),
+    ...lane(1, 6, 3), link(7, 3, 'SW'), link(7, 4, 'NE'), ...lane(8, 12, 4),
+    ...lane(1, 4, 6), ...lane(6, 12, 6),
+  ],
+  requests: [
+    { n: 1, model: 'sock', safety: 'clean', x: 4.5, y: 1.5 },
+    { n: 2, model: 'sock', safety: 'clean', x: 10.5, y: 1.5 },
+    { n: 3, model: 'tuna', safety: 'clean', x: 3.5, y: 3.5 },
+    { n: 4, model: 'tuna', safety: 'clean', x: 10.5, y: 4.5 },
+    { n: 5, model: 'slopus', safety: 'pii', x: 2.5, y: 6.5 },
+    { n: 6, model: 'slopus', safety: 'clean', x: 8.5, y: 6.5 },
+  ],
+};
+
+/** The title screen's background board, drawn by the same renderer as the decks' illustrations. */
+export function titleBoard(): string {
+  return boardSvg(TITLE, 'title', false);
 }

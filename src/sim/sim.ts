@@ -353,8 +353,16 @@ export interface Observation {
   metadata?: Record<string, string>;
 }
 
+/**
+ * The evals an answered trace is scored on, one per goal:
+ * `quality`, the model is big enough for the request's tier (a 0 fails the run);
+ * `right-sized`, the model is no bigger than the tier needs (a 0 is over-provisioned, allowed but dearer and slower);
+ * `latency-target`, the trace resolved by the level's latency target (every trace at 1 earns the latency star).
+ */
+export type ScoreName = 'quality' | 'right-sized' | 'latency-target';
+
 export interface TraceScore {
-  name: 'eval';
+  name: ScoreName;
   value: 0 | 1;
   comment: string;
 }
@@ -449,10 +457,15 @@ export function tracesAt(s: RunState, t: number): Trace[] {
         obs.push(gen);
         // Content failures end the run before an eval runs.
         if (failure === 'piiLeak' || failure === 'jailbreak') continue;
-        scores.push({
-          name: 'eval', value: evalPass ? 1 : 0,
-          comment: evalPass ? (r.overProvisioned ? 'pass, over-provisioned' : 'pass') : `fail: needs ${r.req.tier}-tier reasoning`,
-        });
+        const size = TIER_RANK[m.tier] - TIER_RANK[r.req.tier], target = s.level.stars.latency;
+        scores.push(
+          { name: 'quality', value: evalPass ? 1 : 0, comment: evalPass ? 'pass' : `fail: needs ${r.req.tier}-tier reasoning` },
+          {
+            name: 'right-sized', value: size === 0 ? 1 : 0,
+            comment: size === 0 ? 'pass' : size > 0 ? `over-provisioned: ${r.req.tier} request on ${m.name}` : `under-routed: ${r.req.tier} request on ${m.name}`,
+          },
+          { name: 'latency-target', value: end <= target ? 1 : 0, comment: `${end <= target ? 'pass' : 'fail'}: resolved at t${end}, target t${target}` },
+        );
       } else if (e.kind === 'outage') {
         const m = MODELS[e.model];
         obs.push({ type: 'GENERATION', name: m.name, start: e.t, end: e.t, level: 'ERROR', statusMessage: MSG.outage(m), input, model: e.model });

@@ -109,6 +109,10 @@ export interface DeckCard {
    * One or two sentences. May contain <b> tags.
    */
   text: string;
+  /**
+   * The text on a touch-first device (a phone or tablet), in place of text: taps, long presses and two-finger gestures instead of clicks and right-clicks. Required when text mentions a click. One or two sentences. May contain <b> tags.
+   */
+  touchText?: string;
   illustration: IllustrationId;
 }
 export interface User {

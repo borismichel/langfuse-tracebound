@@ -60,11 +60,11 @@ test('a collision lights both requests, and both chats name the other', async ({
   await expect(chat(page, 2)).toContainText('Collided with #1.');
 });
 
-test('going over budget shows the 429 and turns the budget chip red', async ({ page }) => {
+test('going over budget shows the 429 and turns the budget gauge red', async ({ page }) => {
   await runPressure(page, 2, 'everything to Slopus');
   await expect(card(page).getByTestId('failure-category')).toHaveText('Cost', { timeout: 15_000 });
   await expect(card(page).getByRole('heading')).toHaveText('Over budget');
-  await expect(page.getByTestId('budget-chip')).toHaveClass(/chip-over/);
+  await expect(page.getByTestId('budget-gauge')).toHaveClass(/gauge-over/);
   await expect(chat(page, 3)).toContainText('429 spend_limit_exceeded');
   await expect(chat(page, 3)).toContainText('This request would take the key past its $8 budget.');
 });

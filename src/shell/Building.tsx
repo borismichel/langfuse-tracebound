@@ -310,7 +310,7 @@ export function Building({ level, board }: Props) {
             aria-label={`${shape}, ${left[shape]} left`} data-empty={left[shape] <= 0 ? 'true' : undefined}
             title={left[shape] > 0 ? 'Drag onto the board' : undefined}
             onPointerDown={e => grab(shape, e)} onClick={() => press(shape)}>
-            <span class="piece-icon" dangerouslySetInnerHTML={{ __html: icon(shape, 56) }} />
+            <span class="piece-icon" dangerouslySetInnerHTML={{ __html: icon(shape, 44) }} />
             <span class="piece-count mono">×{left[shape]}</span>
             <span class="piece-name">{shape}</span>
           </button>

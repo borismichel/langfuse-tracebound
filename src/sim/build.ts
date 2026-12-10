@@ -22,8 +22,8 @@ export type Edit =
   | { kind: 'refused'; refusal: Refusal };
 
 export const BUILD_MSG = {
-  exhausted: (shape: Shape) => `No ${shape}s left. Right-click a placed one to free it.`,
-  taken: 'That tile is taken. Right-click its piece to free it.',
+  exhausted: (shape: Shape) => `No ${shape}s left. Take a placed one back to free it.`,
+  taken: 'That tile is taken. Take its piece back to free it.',
   level: 'That tile is part of the level.',
   locked: 'Locked by the level. Click it to set its starting branch.',
   fixed: "Locked by the level. It can't be changed.",
@@ -219,7 +219,7 @@ export function movePiece(level: BuildLevel, build: Build, from: Tile, to: Tile)
   return { kind: 'moved', build: replace(build, found.piece, piece), piece };
 }
 
-/** A right-click on a placed piece: it goes back to the piece list. */
+/** Taking a placed piece back (a right-click, or a long press on touch): it goes back to the piece list. */
 export function removePiece(level: BuildLevel, build: Build, x: number, y: number): Edit | null {
   const found = mineAt(level, build, x, y);
   if (found.kind !== 'mine') return notMine(found);
