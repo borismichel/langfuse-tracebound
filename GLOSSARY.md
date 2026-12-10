@@ -47,11 +47,11 @@ A piece with one stem and two branches that alternates which branch it sends req
 _Avoid_: Switch, router, splitter
 
 **Locked piece**:
-A link or junction placed by the level that the player can't move. Some can still have their starting branch set; others are fully fixed. Shown by a black border around its tile, with no label.
+A link or junction placed by the level that the player can't move, rotate or remove. Some can still have their starting branch set, by a click anywhere on them; others are fully fixed. Shown by a black border around its tile, with no label.
 _Avoid_: Fixed piece, legacy piece
 
 **Refusal**:
-The board turning down a building move in planning, such as a drop on a taken, level-placed or locked tile, or a rotation of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
+The board turning down a building move in planning, such as a drop or move onto a taken, level-placed or locked tile, or a rotation, move or removal of a locked piece. Shown with a shake, a red ring on the tile and a toast that says why. Not a failure: nothing has run.
 _Avoid_: Error, rejection, denial, invalid move
 
 **Collision**:
@@ -109,6 +109,10 @@ _Avoid_: Setup, build mode, edit mode
 **Piece list**:
 The card beside the board during planning that shows each shape the player can place (straight, curve, junction) with how many are left, like the parts list in a LEGO instruction. The player drags pieces from it onto the board. Player-facing text heads it "Pieces".
 _Avoid_: Tray, palette, inventory, toolbox
+
+**Piece bubbles**:
+The small round buttons, one per shape, that a click on an empty tile opens beside it during planning, each drawn like its piece list row. Picking one places that shape on the tile, as a drop would. A shape with none left shows faded. Escape or a click elsewhere closes them.
+_Avoid_: Quick-place menu, radial menu, popup
 
 **Briefing deck**:
 The short set of illustrated cards (at most three) that opens a level with a new idea before planning, one card per idea. It replaces the level's intro and teaches the controls and rules the level introduces. The player can reopen it from "How to play" during planning.

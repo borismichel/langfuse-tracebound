@@ -23,6 +23,19 @@
   font: inherit; font-size: 12px; cursor: pointer;
 }
 .piece-reset:disabled { color: var(--muted); cursor: default; }
+/* The piece bubbles: one per shape, fanned above the clicked tile (left, top, right). */
+.piece-bubbles { position: fixed; z-index: 4; width: 1px; height: 1px; }
+.piece-bubble {
+  position: absolute; left: 0; top: 0; width: 52px; height: 52px; padding: 0; display: grid; place-items: center;
+  transform: translate(calc(-50% + var(--i) * 56px), calc(-50% - 58px + (var(--i) * var(--i)) * 22px));
+  background: #fff; border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 2px 8px rgba(0, 0, 0, .16); cursor: pointer;
+  animation: piece-bubble-in .18s ease-out both;
+}
+.piece-bubble:hover { border-color: var(--ink); }
+.piece-bubble[data-empty='true'] { opacity: .4; cursor: default; }
+.piece-bubble[data-empty='true']:hover { border-color: var(--line); }
+@keyframes piece-bubble-in { from { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .piece-bubble { animation: none; } }
 .piece-ghost { position: fixed; z-index: 10; pointer-events: none; transform: translate(-50%, -50%); line-height: 0; }
 
 .board-toast { position: absolute; left: 50%; top: 14px; z-index: 3; transform: translateX(-50%); pointer-events: none; max-width: 70%; }

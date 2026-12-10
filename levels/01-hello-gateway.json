@@ -9,7 +9,7 @@
     },
     {
       "heading": "Building",
-      "text": "Drag a piece from <b>Pieces</b> onto the board, and it turns to fit its neighbours. Click a piece to turn it, and right-click it to take it back.",
+      "text": "Click an empty tile to pick a piece for it, or drag one from <b>Pieces</b>; it turns to fit its neighbours. Click a piece to turn it, drag it to move it, and right-click it to take it back.",
       "illustration": "building"
     },
     {

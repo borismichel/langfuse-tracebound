@@ -1,9 +1,10 @@
-// Building the board in planning: the piece list card, drag-to-place, click to rotate or flip a
-// starting branch, right-click to remove, refusals, undo/redo and Reset. The rules are the sim's
+// Building the board in planning: the piece list card, drag-to-place, the piece bubbles a click on
+// an empty tile opens, click to rotate or flip a starting branch, drag a placed piece to move it,
+// right-click to remove, refusals, undo/redo and Reset. The rules are the sim's
 // (src/sim/build.ts); this file turns pointer and key input into those edits and their feedback.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Board, Tile } from '../board/board.ts';
-import { fitPiece, flipBranch, piecesLeft, placePiece, removePiece, rotatePiece, SHAPES, BUILD_MSG, type Edit, type Shape } from '../sim/build.ts';
+import { clickPiece, fitPiece, flipBranch, movePiece, piecesLeft, placePiece, removePiece, SHAPES, BUILD_MSG, type Edit, type Shape } from '../sim/build.ts';
 import { levelCells, tileKey } from '../sim/sim.ts';
 import type { Piece } from '../sim/level.gen.ts';
 import { building, useBuilding } from './building.ts';
@@ -103,7 +104,37 @@ export function Building({ level, board }: Props) {
     if (edit.kind === 'removed' && tile) float(tile, `+1 ${edit.freed}`);
   };
 
-  // ── Clicks on the board: rotate, flip a starting branch, remove ──
+  // ── Piece bubbles: a click on an empty tile offers each shape beside it ──
+  const [pick, setPick] = useState<{ tile: Tile; x: number; y: number } | null>(null);
+  const isFree = (t: Tile) => {
+    const { level, state } = live.current;
+    return t.x >= 0 && t.y >= 0 && t.x < level.grid.w && t.y < level.grid.h
+      && !levelCells(level).has(tileKey(t.x, t.y)) && !state.build.pieces.some(p => p.x === t.x && p.y === t.y);
+  };
+  useEffect(() => { if (state.locked) setPick(null); }, [state.locked]);
+  // Listening from mount, so the bubbles close even on a key or press straight after they open.
+  useEffect(() => {
+    const close = () => setPick(null);
+    const onDown = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('.piece-bubbles')) close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('wheel', close, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('wheel', close, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  const choose = (shape: Shape) => {
+    const { level, state } = live.current;
+    if (!pick || state.locked) return;
+    if (piecesLeft(level, state.build)[shape] <= 0) { say(BUILD_MSG.exhausted(shape)); return; }
+    setPick(null);
+    apply(placePiece(level, state.build, shape, pick.tile.x, pick.tile.y), pick.tile);
+  };
+
+  // ── Clicks on the board: open the bubbles, rotate, flip a starting branch, remove ──
   useEffect(() => {
     if (!board) return;
     return board.onClick(({ tile, pivot, button }) => {
@@ -111,8 +142,37 @@ export function Building({ level, board }: Props) {
       if (state.locked) return;
       if (pivot && button === 0) { apply(flipBranch(level, state.build, pivot.x, pivot.y), pivot); return; }
       if (!tile) return;
-      if (button === 0) apply(rotatePiece(level, state.build, tile.x, tile.y), tile);
+      if (button === 0 && isFree(tile)) setPick({ tile, ...board.tilePoint(tile) });
+      else if (button === 0) apply(clickPiece(level, state.build, tile.x, tile.y), tile);
       else if (button === 2) apply(removePiece(level, state.build, tile.x, tile.y), tile);
+    });
+  }, [board]);
+
+  // ── Dragging a placed piece to another tile; a locked piece refuses when let go ──
+  useEffect(() => {
+    if (!board) return;
+    return board.onGrab(from => {
+      const { level, state } = live.current;
+      if (state.locked) return null;
+      const cell = levelCells(level).get(tileKey(from.x, from.y));
+      const piece = state.build.pieces.find(p => p.x === from.x && p.y === from.y);
+      const isLockedPiece = cell?.kind === 'link' || cell?.kind === 'junction';
+      if (!piece && !isLockedPiece) return null;
+      return {
+        move(cx, cy) {
+          if (!piece) return;
+          const t = board.tileAt(cx, cy);
+          board.setPreview(t && isFree(t) ? { ...piece, x: t.x, y: t.y } : null);
+        },
+        drop(cx, cy) {
+          board.setPreview(null);
+          const t = tileUnder(cx, cy), { level, state } = live.current;
+          if (state.locked || (!t && piece)) return;
+          const to = t ?? from;
+          apply(movePiece(level, state.build, from, to), piece ? to : from);
+        },
+        cancel() { board.setPreview(null); },
+      };
     });
   }, [board]);
 
@@ -187,6 +247,17 @@ export function Building({ level, board }: Props) {
         ))}
         <button type="button" class="piece-reset" disabled={state.locked} onClick={() => building.reset()}>Reset</button>
       </section>
+      {pick && (
+        <div class="piece-bubbles" role="group" aria-label="Place a piece" style={{ left: `${pick.x}px`, top: `${pick.y}px` }}>
+          {SHAPES.map((shape, i) => (
+            <button key={shape} type="button" class="piece-bubble" data-shape={shape} style={{ '--i': String(i - 1) }}
+              aria-label={`${shape}, ${left[shape]} left`} data-empty={left[shape] <= 0 ? 'true' : undefined}
+              title={left[shape] > 0 ? `Place a ${shape}` : undefined} onClick={() => choose(shape)}>
+              <span class="piece-icon" dangerouslySetInnerHTML={{ __html: icon(shape, 40) }} />
+            </button>
+          ))}
+        </div>
+      )}
       {drag && (
         <div class="piece-ghost" style={{ left: `${drag.x}px`, top: `${drag.y}px`, opacity: drag.over ? '.35' : '.85' }}
           dangerouslySetInnerHTML={{ __html: icon(drag.shape, 64) }} />

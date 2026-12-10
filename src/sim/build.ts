@@ -1,6 +1,6 @@
 // Building in planning: the edits the player makes to the board, as pure functions on the sim's
 // own Build. Each edit returns a new Build (or a refusal), so a run takes the player's board as is.
-import type { Build, Junction, Level, Link, Piece, Side } from './level.gen.ts';
+import type { Build, Junction, Level, Link, Piece, Side, Tile } from './level.gen.ts';
 import { pieceShape, levelCells, type Cell, type LevelLayout } from './sim.ts';
 import { DIRS, DX, DY, opp, SIDE_DIR, SIDES, tileKey, type Dir } from './geometry.ts';
 
@@ -16,7 +16,7 @@ export type Refusal = { kind: RefusalKind; message: string };
 
 /** The result of an edit: the new build and what changed, or why the board refused it. */
 export type Edit =
-  | { kind: 'placed' | 'rotated'; build: Build; piece: Piece }
+  | { kind: 'placed' | 'rotated' | 'moved'; build: Build; piece: Piece }
   | { kind: 'flipped'; build: Build }
   | { kind: 'removed'; build: Build; freed: Shape }
   | { kind: 'refused'; refusal: Refusal };
@@ -25,7 +25,7 @@ export const BUILD_MSG = {
   exhausted: (shape: Shape) => `No ${shape}s left. Right-click a placed one to free it.`,
   taken: 'That tile is taken. Right-click its piece to free it.',
   level: 'That tile is part of the level.',
-  locked: 'Locked by the level. You can only set its starting branch.',
+  locked: 'Locked by the level. Click it to set its starting branch.',
   fixed: "Locked by the level. It can't be changed.",
   offBoard: 'That tile is off the board.',
 } as const;
@@ -189,6 +189,34 @@ export function flipBranch(level: BuildLevel, build: Build, x: number, y: number
   if (found.kind !== 'mine' || found.piece.kind !== 'junction') return null;
   const next: Piece = { ...found.piece, branch: found.piece.branch === 0 ? 1 : 0 };
   return { kind: 'flipped', build: replace(build, found.piece, next) };
+}
+
+/**
+ * A left-click on a tile's piece. A 🔒 junction takes the click anywhere on its tile and flips its
+ * starting branch; the player's pieces turn; other locked pieces refuse. Null when there is no piece.
+ */
+export function clickPiece(level: BuildLevel, build: Build, x: number, y: number): Edit | null {
+  const c = board(level, build).cells.get(tileKey(x, y));
+  if (c?.kind === 'junction' && c.locked === 'branch') return flipBranch(level, build, x, y);
+  return rotatePiece(level, build, x, y);
+}
+
+/**
+ * Dragging a placed piece from one tile to another: it keeps its orientation and starting branch.
+ * A locked piece refuses wherever it goes, and so does a taken or level-placed tile. Null when there
+ * is nothing of the player's on `from`, or when it is let go where it started.
+ */
+export function movePiece(level: BuildLevel, build: Build, from: Tile, to: Tile): Edit | null {
+  const found = mineAt(level, build, from.x, from.y);
+  if (found.kind !== 'mine') return notMine(found);
+  if (from.x === to.x && from.y === to.y) return null;
+  if (!onGrid(level, to.x, to.y)) return refuse('offBoard', BUILD_MSG.offBoard);
+  const b = board(level, build), k = tileKey(to.x, to.y);
+  const onLevel = levelRefusal(b.cells.get(k));
+  if (onLevel) return onLevel;
+  if (b.mine.has(k)) return refuse('taken', BUILD_MSG.taken);
+  const piece: Piece = { ...found.piece, x: to.x, y: to.y };
+  return { kind: 'moved', build: replace(build, found.piece, piece), piece };
 }
 
 /** A right-click on a placed piece: it goes back to the piece list. */

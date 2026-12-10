@@ -14,7 +14,7 @@ This document is the v1 rules reference. The reference sim in [src/sim](src/sim)
     └──────────┴─ failed: the board freezes on the failure, then "Back to planning" keeps the build
 ```
 
-- **Planning:** nothing moves. The player reads the incoming requests (each listed with its send tick, the model it needs and its safety marker), places pieces from the piece list, and sets each junction's starting branch.
+- **Planning:** nothing moves. The player reads the incoming requests (each listed with its send tick, the model it needs and its safety marker), places pieces, and sets each junction's starting branch. A click on an empty tile opens the piece bubbles, one per shape (a shape with none left is faded); picking one places it as a drag from the piece list does. A click turns a placed piece, or sets a 🔒 junction's starting branch; dragging a placed piece moves it to an empty tile, as one undo step; a right-click takes it back. A drag on the empty board or on another level-placed tile pans the camera.
 - **Run:** a deterministic playback of the board, tick by tick. The player can pause, change speed (0.5x, 1x, 2x; one tick is 540 ms at 1x) and move the camera, but can't change the board.
 - **End:** the run is won when every request is answered or blocked. It fails on the first failure, which names its failure category.
 
@@ -91,7 +91,7 @@ A rectangular grid of tiles, x to the right and y down from `0,0` at the top-lef
 | **Mask** | A guardrail. A request entering it from any side is held one extra tick and leaves by the opposite side. A PII request is masked, which clears its PII marker. Clean and malicious requests pass unchanged: masking doesn't make an attack safe. |
 | **Block** | A guardrail. Every request that enters it, from any side, ends there. A malicious request is blocked. Any other request is a false positive. |
 | **Wall** | Impassable. A request that runs into it hits a dead end. |
-| **Locked piece** | A link or junction the player can't move, rotate or remove. A junction locked `branch` still lets the player set its starting branch; one locked `full` is fixed for good. Links can only be locked `full`. Shown by a black tile border. |
+| **Locked piece** | A link or junction the player can't move, rotate or remove. A junction locked `branch` still lets the player set its starting branch with a click anywhere on its tile; one locked `full` is fixed for good. Links can only be locked `full`. Shown by a black tile border. |
 
 ### Placed by the player, from the piece allowance
 
